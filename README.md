@@ -13,7 +13,7 @@
 Projeto acadêmico do 1º período de **Engenharia de Software** — **UNICATÓLICA RN**.
 
 - **Disciplina:** Cálculo Diferencial e Integral (CDI — AP2)
-- **Integrante:** Matheus Honório Silva
+- **Integrante:** Matheus Honório Silva (trabalho individual)
 - **Professora:** Flaviana Moreira de Souza Amorim
 
 ---
@@ -257,7 +257,19 @@ Elevar ao quadrado ou multiplicar em cruz pode criar soluções que não satisfa
 
 ---
 
-## 7. Teclado da Calculadora
+## 7. Uso de Inteligência Artificial e Registro de Prompts
+
+O projeto usou ferramentas de IA (Codex e Claude Code). Cada pedido está registrado em [docs/registro-de-prompts.md](docs/registro-de-prompts.md) com ferramenta, data, objetivo, texto do prompt (ou resumo, quando o texto não foi preservado), resultado, ajustes feitos pelo autor e validação humana.
+
+Os resultados gerados com IA foram validados por:
+
+- testes automatizados com valores calculados à parte (`npm test`, 12 suítes, incluindo 235 casos em `tests/propriedades-calculo.test.js`);
+- referência de regressão com 309 entradas (`node tests/regressao/golden/conferir.js`), cujo diff é revisado antes de qualquer regravação;
+- conferência no navegador dos exemplos dos quatro conteúdos (roteiro em [docs/roteiro-validacao-humana.md](docs/roteiro-validacao-humana.md)).
+
+---
+
+## 8. Teclado da Calculadora
 
 Na Científica, o teclado aparece abaixo do visor. Em Funções, Limites, Derivadas e Integrais, escolha **Normal** e abra **Teclado**. Use Tab para navegar e Enter ou Espaço para acionar uma tecla. Depois da ação, o foco volta à expressão.
 
