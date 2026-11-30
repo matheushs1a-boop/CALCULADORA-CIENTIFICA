@@ -1,0 +1,49 @@
+[FALHOU] 1. B1. log(x) decimal: a multiplicação implícita não corrompe a função
+         log(100): Erro de domínio — A operação resultou em um valor indefinido no conjunto dos números reais (ℝ).
+[FALHOU] 2. B2. Barras de módulo |x| na Científica
+         |−3|: Erro de sintaxe na expressão — Não foi possível avaliar a expressão digitada. Verifique parênteses e operadores.
+[FALHOU] 3. B3. Expoentes sobrescritos aceitos pelo validador são avaliados
+         3²: Erro de sintaxe na expressão — Não foi possível avaliar a expressão digitada. Verifique parênteses e operadores.
+[FALHOU] 4. B4. 0⁰ é indeterminação em qualquer grafia, não 1
+         (0)^0
+[FALHOU] 5. B5. Tangente em qualquer polo π/2 + kπ recebe a mensagem da assíntota
+         tg(3π/2)
+[FALHOU] 6. B6. Multiplicação implícita com e, π e parênteses
+         Expected values to be strictly equal:
+[FALHOU] 7. B7. Funções inversas arcsen, arccos e arctg na Científica (RAD e GRAU)
+         Expected values to be strictly equal:
+[FALHOU] 8. B8. Fatorial só de inteiros não negativos, inclusive entre parênteses
+         Expected values to be strictly equal:
+[FALHOU] 9. B9. Memória sem erro de ponto flutuante e sem arredondar o valor guardado
+         Expected values to be strictly equal:
+[FALHOU] 10. B10. Ans reaproveita o último resultado com precisão total
+         Ans após π (3,1416) 3.1416 ≠ 3.141592653589793
+[FALHOU] 11. B11. ± preserva expressões com parênteses separados
+         Expected values to be strictly equal:
+[OK] 12. Teclado: porcentagem, inverso e exemplos da AP2 continuam corretos
+[FALHOU] 13. B12. Cubo é validado pela aresta a, não pelo lado do quadrado
+         Expected values to be strictly equal:
+[FALHOU] 14. B13. Medidas nulas ou negativas são rejeitadas, não substituídas
+         circulo {"r":0}
+[FALHOU] 15. B14. Vetores exibidos sem resíduo de ponto flutuante
+         C.calcularVetores is not a function
+[FALHOU] 16. B15. Ângulo com vetor nulo é indefinido, não 90°
+         C.calcularVetores is not a function
+[FALHOU] 17. B16. Matrizes 3×3: determinante, produto, transposta e inversa
+         C.calcularMatriz is not a function
+[FALHOU] 18. B17. Matrizes: formatação decimal e inversa coerente com o determinante
+         C.calcularMatriz is not a function
+[FALHOU] 19. B18. Resumo da aba Matrizes descreve a matriz, não os vetores
+         Expected values to be strictly equal:
+[FALHOU] 20. B19. Limite no infinito é o valor-limite, não f(10⁴)
+         Expected values to be strictly equal:
+[FALHOU] 21. B20. Limites laterais em ponto finito convergem ao valor exato
+         Expected values to be strictly equal:
+[FALHOU] 22. B21. Potências fracionárias e √x têm primitiva exata
+         sqrt(x): sem primitiva
+[FALHOU] 23. B22. Estatística aceita vírgula decimal quando os dados são separados por ;
+         Expected values to be strictly equal:
+[FALHOU] 24. B23. Variância amostral com um único dado é indefinida
+         The expression evaluated to a falsy value:
+
+FALHA: 23 de 24 verificações reprovadas.

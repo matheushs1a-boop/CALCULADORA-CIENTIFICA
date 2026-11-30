@@ -9,7 +9,7 @@ Este documento resume a organização do código-fonte e responde às principais
 O projeto foi organizado seguindo boas práticas de Engenharia de Software, separando estrutura, estilo, controle de estado, motor matemático, renderização gráfica e testes automatizados:
 
 - **`index.html`**: Estrutura semântica da interface em três painéis (Entrada, Laboratório Gráfico e Propriedades/Análise), modais e barras de ferramentas.
-- **`src/css/estilos.css`**: Sistema de design (Design Tokens em variáveis CSS), temas escuro (`#0B1220`) e claro, tipografia (`Inter` e `JetBrains Mono`) e responsividade desktop.
+- **`src/css/estilos.css`**: Sistema de design (Design Tokens em variáveis CSS), temas escuro (`#0B1220`) e claro, pilha de fontes com Inter e JetBrains Mono quando instaladas (com alternativas do sistema) e responsividade em desktop e celular.
 - **`src/js/app.js` (`MathLabApp`)**: Controlador principal que gerencia o estado reativo (`state`), sincronização entre os modos **Fórmula pronta** e **Normal**, histórico de sessão e favoritos persistentes (`localStorage`), atalhos de teclado e eventos de UI.
 - **`src/js/motor-matematico.js` (`MathLabCalc`)**: Motor de cálculo puro e independente da interface. Implementa o compilador seguro de expressões, estudo analítico de 8 tipos de funções, limites laterais/bilaterais, derivação simbólica recursiva e numérica, integração analítica e numérica (Riemann e Simpson), álgebra, geometria, trigonometria, vetores/matrizes e estatística.
 - **`src/js/motor-grafico.js` (`MathLabGraph`)**: Motor de visualização em HTML5 Canvas 2D e SVG com suporte a alto DPI (`devicePixelRatio`), redimensionamento automático (`ResizeObserver`), zoom/pan, detecção de assíntotas verticais, buracos de descontinuidade e sombreamento de integrais por sinal.
@@ -20,13 +20,13 @@ O projeto foi organizado seguindo boas práticas de Engenharia de Software, sepa
 ## 2. Dez Perguntas e Respostas para a Defesa
 
 ### 1. Como o código está dividido e organizado?
-O arquivo `index.html` na raiz declara a estrutura visual; `src/css/estilos.css` define a identidade visual e o layout; `src/js/app.js` gerencia o estado da aplicação e os eventos do usuário; `src/js/motor-matematico.js` concentra toda a lógica matemática e validações; e `src/js/motor-grafico.js` desenha as curvas, áreas e figuras geométricas no Canvas e em SVG. A pasta `tests/` contém 8 suítes unitárias/analíticas e 2 suítes de interface.
+O arquivo `index.html` na raiz declara a estrutura visual; `src/css/estilos.css` define a identidade visual e o layout; `src/js/app.js` gerencia o estado da aplicação e os eventos do usuário; `src/js/motor-matematico.js` concentra toda a lógica matemática e validações; e `src/js/motor-grafico.js` desenha as curvas, áreas e figuras geométricas no Canvas e em SVG. A pasta `tests/` contém 12 suítes executadas por `npm test`, a referência de regressão (golden master), testes de navegador com Playwright e aceitações em Firefox.
 
 ### 2. Por que o modo "Normal" e a "Fórmula pronta" mostram sempre a mesma função?
 Ambos consomem e atualizam a mesma fonte de verdade (`MathLabApp.state.funcoes` ou o estado específico do módulo ativo). O tipo da função e seus parâmetros numéricos determinam simultaneamente a expressão textual, a lista de propriedades analíticas e a curva do gráfico. Alternar entre os modos apenas muda a forma de visualização e edição, sem perda de precisão decimal nos coeficientes.
 
 ### 3. Como o sistema encontra e valida o vértice da função quadrática?
-Em `calcularQuadratica(a, b, c)`, calculamos $x_v = -\frac{b}{2a}$ e conferimos $y_v$ por até **quatro métodos independentes**:
+Em `calcularQuadratica(a, b, c)`, calculamos $x_v = -\frac{b}{2a}$ e conferimos $y_v$ por até **quatro formas equivalentes** (três delas algebricamente distintas):
 1. Fórmula direta do discriminante: $y_v = -\frac{\Delta}{4a}$, onde $\Delta = b^2 - 4ac$.
 2. Substituição funcional na lei da função: $y_v = f(x_v) = a(x_v)^2 + b(x_v) + c$.
 3. Forma canônica (completamento de quadrados): $y_v = c - \frac{b^2}{4a}$.
@@ -58,10 +58,14 @@ No gráfico, regiões acima do eixo $x$ são sombreadas em verde (contribuição
 Não. O selo "Verificado" indica que **dois métodos independentes de cálculo** convergiram dentro de uma tolerância rigorosa nos pontos de controle, rejeitando `NaN`, infinitos ou simples comparação textual. Em expressões livres onde não há segundo método analítico independente, o selo não é emitido automaticamente.
 
 ### 10. Como os testes automatizados garantem a confiabilidade do projeto?
-O comando `npm test` (`node tests/executar-testes.js`) executa **8 suítes automatizadas**, incluindo:
+O comando `npm test` (`node tests/executar-testes.js`) executa **12 suítes automatizadas**, incluindo:
 - Testes de todos os módulos principais (`modulos-gerais.test.js`);
 - 800 funções geradas aleatoriamente com verificação de 4.000 avaliações contra identidades algébricas como relações de Girard/Viète, simetria e mudança de base (`funcoes-auditoria.test.js`);
 - Sincronização de estado entre modos de entrada e histórico (`sincronizacao-estado.test.js`);
 - 20 testes de regressão numérica e segurança do parser (`regressoes-matematicas.test.js`);
 - Validação das 6 regras de derivação e 6 de integração (`calculo-regras.test.js` e `integrais-modulo.test.js`);
-- Validação de geometria de Canvas e cascata CSS (`graficos-renderizacao.test.js` e `graficos-layout.test.js`).
+- Validação de geometria de Canvas e cascata CSS (`graficos-renderizacao.test.js` e `graficos-layout.test.js`);
+- 243 combinações de parâmetros de Trigonometria (`trigonometria-modulo.test.js`);
+- regressões dos defeitos da auditoria de 27/11 (`correcoes-auditoria.test.js`);
+- contas, propriedades, equações e casos-limite com valor esperado calculado à parte (`propriedades-calculo.test.js`);
+- links e âncoras da documentação (`documentacao-links.test.js`).

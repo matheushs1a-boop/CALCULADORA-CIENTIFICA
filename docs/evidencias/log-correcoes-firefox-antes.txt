@@ -1,0 +1,50 @@
+["B1 log(100)", "FALHOU", "Erro"]
+["B2 |−3|", "FALHOU", "Erro"]
+["B3 3²", "FALHOU", "Erro"]
+["B4 (0)^0", "FALHOU", ""]
+["B5 tg(3π/2)", "FALHOU", "A operação resultou em um valor indefinido no conjunto dos números reais (ℝ)."]
+["B7 arcsen(1)", "FALHOU", "Erro"]
+["Porcentagem 200+10%", "PASSOU", "220"]
+["Porcentagem 200−10%", "PASSOU", "180"]
+["Porcentagem 200*15%", "PASSOU", "30"]
+["AP2 2+3×4", "PASSOU", "14"]
+["B9 M+ 0,1 + 0,2 e MR", "FALHOU", "0,30000000000000004"]
+["B11 ± em −(2)+(3)", "FALHOU", ["2)+(3", "Erro"]]
+["B12 cubo a = 3", "FALHOU", "Aguardando entrada. Exemplos"]
+["B13 círculo r = 0", "FALHOU", "RESULTADO r = 1 cm A = 1π ≈ 3,14 cm² Verificação independente não confirmada Propriedades e Medidas Fórmulas Utilizadas e Substituição Verificação Por que deu esse resultado? Intuição"]
+["B14 u + v com decimais", "FALHOU", "RESULTADO u=(0.1,0), v=(0.2,0) u + v = (0.30000000000000004, 0) Verificação independente não confirmada Resultados Completos Ver detalhes Por que deu esse resultado? Intuição"]
+["B16 grade 3×3 visível", "FALHOU", 4]
+Traceback (most recent call last):
+  File "/home/linux/Faculdade/CALCULADORA 2.0/tests/correcoes-firefox.py", line 24, in request
+    with urllib.request.urlopen(req, timeout=30) as response:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 500: Internal Server Error
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/linux/Faculdade/CALCULADORA 2.0/tests/correcoes-firefox.py", line 137, in <module>
+    js("""const i = [...document.querySelectorAll('.matrix-cell-input')].find(e => e.dataset.mat === 'A' && e.dataset.r == arguments[0] && e.dataset.c == arguments[1]);
+  File "/home/linux/Faculdade/CALCULADORA 2.0/tests/correcoes-firefox.py", line 37, in js
+    return request(f'/session/{session}/execute/sync', {'script': script, 'args': args})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linux/Faculdade/CALCULADORA 2.0/tests/correcoes-firefox.py", line 27, in request
+    raise RuntimeError(error.read().decode()) from error
+RuntimeError: {"value":{"error":"javascript error","message":"TypeError: can't access property \"value\", i is undefined","stacktrace":"@http://127.0.0.1:8002/index.html?sem-abertura:3:15\n@http://127.0.0.1:8002/index.html?sem-abertura:4:8\n"}}

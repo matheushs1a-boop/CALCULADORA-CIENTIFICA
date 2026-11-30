@@ -10,7 +10,7 @@ Com **Reduzir animações** no app ou **Movimento reduzido** no sistema, a marca
 
 ## Digitação direta na Científica
 
-Digite pelo teclado físico ou use o teclado na tela. Pressione **Enter** ou **=** para confirmar. Os botões de desfazer e refazer ficam logo acima da entrada. O menu **Exemplos** começa fechado. Escolher um exemplo só preenche o campo. O exemplo `log₂(8)` insere `ln(8)/ln(2)`, a forma aceita pela Científica.
+Digite pelo teclado físico ou use o teclado na tela. Pressione **Enter** ou **=** para confirmar. Os botões de desfazer e refazer ficam logo acima da entrada. O menu **Exemplos** começa fechado. Escolher um exemplo só preenche o campo. A Científica aceita `log₂(8)`, `log2(8)`, `log_2(8)` e `log(8, 2)`; todos valem 3.
 
 **Fórmula pronta** e **Normal** continuam nos módulos de função e nas ferramentas que trabalham com parâmetros. A escolha continua valendo ao trocar de módulo e após recarregar.
 

@@ -91,6 +91,8 @@ A bateria aleatória cobre 100 funções por cada um dos oito tipos principais. 
 
 ## 6. Estimativa por critério da rubrica
 
+> Estimativa feita pela IA em 11/11/2026, antes das correções posteriores; não é avaliação da professora.
+
 Estimativa conservadora baseada no código e nos testes; não substitui a avaliação da professora. Os máximos informados somam **6,01**, provavelmente por arredondamento.
 
 | Critério | Estimativa / máximo | Evidência e desconto |

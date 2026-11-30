@@ -24,4 +24,5 @@
 - [Revisão de Integrais](relatorio-revisao-integrais.md)
 - [Revisão visual de Trigonometria](relatorio-trigonometria-interface.md)
 - [Auditoria do teclado](relatorio-teclado.md)
+- [Correções da auditoria matemática e do teclado](relatorio-correcoes.md)
 - [Evidências das auditorias](evidencias/)
