@@ -5,12 +5,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const local = pathToFileURL(path.resolve(__dirname, '..', 'index.html'));
 local.searchParams.set('sem-abertura', '');
-const url = new URL(process.env.MATHLAB_URL || local);
+const url = new URL((process.env.CALCLAB_URL || process.env.MATHLAB_URL) || local);
 url.searchParams.set('sem-abertura', '');
-const pasta = process.env.CALCLAB_CAPTURAS_CIENTIFICA;
+const pasta = (process.env.CALCLAB_CAPTURAS_CIENTIFICA || process.env.MATHLAB_CAPTURAS_CIENTIFICA);
 
 async function testar() {
-    const browser = await chromium.launch({ executablePath: process.env.MATHLAB_BROWSER || undefined, args: ['--no-sandbox'] });
+    const browser = await chromium.launch({ executablePath: (process.env.CALCLAB_BROWSER || process.env.MATHLAB_BROWSER) || undefined, args: ['--no-sandbox'] });
     const erros = [];
     try {
         async function paginaNova(opcoes, tema = 'dark') {

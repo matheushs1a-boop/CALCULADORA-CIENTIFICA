@@ -4,11 +4,11 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const local = pathToFileURL(path.resolve(__dirname, '..', 'index.html')).href;
-const raiz = new URL(process.env.MATHLAB_URL || local);
+const raiz = new URL((process.env.CALCLAB_URL || process.env.MATHLAB_URL) || local);
 raiz.searchParams.delete('sem-abertura');
 const semAbertura = new URL(raiz);
 semAbertura.searchParams.set('sem-abertura', '');
-const pasta = process.env.CALCLAB_CAPTURAS_ABERTURA;
+const pasta = (process.env.CALCLAB_CAPTURAS_ABERTURA || process.env.MATHLAB_CAPTURAS_ABERTURA);
 const erros = [];
 
 async function novaPagina(navegador, opcoes = {}, tema = 'dark') {
@@ -96,7 +96,7 @@ async function verificarCores(pagina) {
 }
 
 async function testar() {
-    const navegador = await chromium.launch({ executablePath: process.env.MATHLAB_BROWSER || undefined, args: ['--no-sandbox'] });
+    const navegador = await chromium.launch({ executablePath: (process.env.CALCLAB_BROWSER || process.env.MATHLAB_BROWSER) || undefined, args: ['--no-sandbox'] });
     try {
         const pagina = await novaPagina(navegador);
         await abrir(pagina);

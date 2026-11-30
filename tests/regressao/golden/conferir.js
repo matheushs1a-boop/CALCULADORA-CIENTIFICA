@@ -57,6 +57,17 @@ incluir('A5 limites', 'calcularLimiteGeral', [['(x²−4)/(x−2)','2'],['1/x','
 incluir('A5 derivadas', 'analisarDerivadaExpressao', ['7','x^5','3x²+2x−5','x²*sen(x)','(x²+1)/(x−1)','(3x+1)^4','2^x','log2(x)','|x|','x^(−2)','x^(2/3)'].map(e=>[e]));
 incluir('A5 integrais', 'calcularIntegral', ['5','x^3','3x²+2x−1','e^x','cos(x)','2x*cos(x²)','x^(−2)','x^(−1)','x^(1/2)'].map(e=>[e,.2,1.1]).concat([['x²',0,3],['sen(x)',0,Math.PI],['sen(x)',0,2*Math.PI],['1/x',-1,1],['1/sqrt(x)',0,1],['1/x²',1,Infinity]]));
 incluir('Trigonometria', 'avaliarCientifica', [['sen(30)','grau'],['cos(60)','grau'],['tg(90)','grau'],['sen(π/6)'],['cos(π/3)'],['tg(π/2)']]);
+// Casos da auditoria de correções (docs/relatorio-correcoes.md).
+incluir('Correções científica', 'avaliarCientifica', [
+  ['log(100)'], ['|−3|'], ['3²'], ['(0)^0'], ['0⁰'], ['tg(3π/2)'], ['tg(270)','grau'], ['2e'], ['(1)(2)'],
+  ['arcsen(1)','grau'], ['3,5!'], ['(3)!'], ['1 1/2'], ['2.0^0'], ['log(8,1)'], ['√(−4)'], ['ln(0)'], ['0.1+0.2'], ['1/0'], ['0/0']
+]);
+incluir('Correções limites', 'calcularLimiteGeral', [['1/x','oo'],['1/x','-oo'],['(1+1/x)^x','oo'],['1000/x','oo'],['sen(x)','oo'],['x^2','3']]);
+incluir('Correções integrais', 'calcularIntegral', [['sqrt(x)',0,4],['x^(3/2)',0,1],['x^2/3',0,3]]);
+incluir('Correções estatística', 'calcularEstatistica', [['1,5; 2,5; 3'],['4, 6, 8,'],['5','amostral']]);
+incluir('Correções geometria', 'calcularGeometria', [['circulo',{r:0}],['cubo',{a:3}],['circulo',{r:0.05}]]);
+incluir('Correções vetores', 'calcularVetores', [[{x:.1,y:.7},{x:.2,y:.1}],[{x:0,y:0},{x:1,y:1}]]);
+incluir('Correções matrizes', 'calcularMatriz', [['determinante',[[1,2,3],[0,1,4],[5,6,0]],[[0,0,0],[0,0,0],[0,0,0]],3],['inversa',[[1,2,3],[0,1,4],[5,6,0]],[[0,0,0],[0,0,0],[0,0,0]],3],['inversa',[[1,1],[1,1]],[[0,0],[0,0]],2]]);
 
 const pontos = [-3, -.5, 0, .3, 1, 2, 3];
 function serializar(valor) {

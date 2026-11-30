@@ -1,17 +1,17 @@
-// Aceitação visual: PLAYWRIGHT_MODULE e MATHLAB_BROWSER permitem usar instalações existentes.
+// Aceitação visual: PLAYWRIGHT_MODULE e CALCLAB_BROWSER (ou MATHLAB_BROWSER) permitem usar instalações existentes.
 const assert=require('assert'),path=require('path'),fs=require('fs');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const pasta=path.resolve(__dirname,'../docs/evidencias');fs.mkdirSync(pasta,{recursive:true});
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.MATHLAB_BROWSER||undefined,args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath:(process.env.CALCLAB_BROWSER || process.env.MATHLAB_BROWSER)||undefined,args:['--no-sandbox']});
  try {
  const p=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:2});const erros=[];p.on('pageerror',e=>erros.push(e.message));
- const url=new URL(process.env.MATHLAB_URL||'http://127.0.0.1:5500/index.html');
+ const url=new URL((process.env.CALCLAB_URL || process.env.MATHLAB_URL)||'http://127.0.0.1:8000/index.html');
  url.searchParams.set('sem-abertura','');
  await p.goto(url.href);
  await p.evaluate(()=>{MathLabApp.state.inputMode='pronta';MathLabApp.selecionarModulo('integrais');MathLabApp.restaurarExemploModulo()});
  const foto=nome=>p.screenshot({path:path.join(pasta,nome+'.png')});
- if(process.env.MATHLAB_CAPTURA_ANTES==='1'){await p.waitForTimeout(150);await foto('antes');console.log('Captura inicial salva.');return;}
+ if((process.env.CALCLAB_CAPTURA_ANTES || process.env.MATHLAB_CAPTURA_ANTES)==='1'){await p.waitForTimeout(150);await foto('antes');console.log('Captura inicial salva.');return;}
  const dado=()=>p.evaluate(()=>{const d=MathLabApp.state.integrais.dados;return {valido:d.valido,valor:d.integral.resultado,geometrica:d.areaGeometrica,positivo:d.positiva,negativo:d.negativa}});
  async function grafico(){
   await p.waitForTimeout(100);

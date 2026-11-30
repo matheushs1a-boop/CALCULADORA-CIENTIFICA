@@ -4,15 +4,15 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const raiz = path.resolve(__dirname, '..');
-const endereco = new URL(process.env.MATHLAB_URL || pathToFileURL(path.join(raiz, 'index.html')).href);
+const endereco = new URL((process.env.CALCLAB_URL || process.env.MATHLAB_URL) || pathToFileURL(path.join(raiz, 'index.html')).href);
 endereco.searchParams.set('sem-abertura', '');
 const url = endereco.href;
-const pasta = process.env.CALCLAB_CAPTURAS;
+const pasta = (process.env.CALCLAB_CAPTURAS || process.env.MATHLAB_CAPTURAS);
 const modos = ['cientifica', 'algebra', 'funcoes', 'limites', 'derivadas', 'integrais',
     'geometria', 'trigonometria', 'vetores', 'estatistica', 'modelagem'];
 
 async function testar() {
-    const navegador = await chromium.launch({ executablePath: process.env.MATHLAB_BROWSER || undefined, args: ['--no-sandbox'] });
+    const navegador = await chromium.launch({ executablePath: (process.env.CALCLAB_BROWSER || process.env.MATHLAB_BROWSER) || undefined, args: ['--no-sandbox'] });
     try {
         const contexto = await navegador.newContext({ viewport: { width: 1920, height: 1080 } });
         const externos = [];

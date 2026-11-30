@@ -51,7 +51,7 @@ testar('Exemplo científico respeita graus e radianos', () => {
 testar('π e pi têm o mesmo valor sem duplicar Math no compilador', () => {
     perto(C.compilarFuncao('sen(π/2)')(0), 1);
     perto(C.compilarFuncao('sen(pi/2)')(0), 1);
-    assert.strictEqual(C.avaliarCientifica('cos(π)', 'rad').resultadoExibido, '-1');
+    assert.strictEqual(C.avaliarCientifica('cos(π)', 'rad').resultadoExibido, '−1');
 });
 testar('Entradas sujas: 2x, vírgula decimal, parênteses, notação científica', () => {
     perto(C.compilarFuncao('2x + 1,5')(2), 5.5);
@@ -101,7 +101,9 @@ testar('Gráfico de limite removível conserva o buraco sem inventar valores', (
 testar('Oscilação no infinito não é descrita como crescimento ilimitado', () => {
     const l = C.calcularLimiteGeral('sen(x)', 'oo');
     assert.strictEqual(l.existe, false);
-    assert.ok(l.continuidade.includes('não confirmado'));
+    assert.ok(!/Diverge|cresce sem limite/.test(l.continuidade + l.detalheCont));
+    assert.ok(l.continuidade.includes('Oscila'));
+    assert.strictEqual(l.resBilateral, 'Não existe (oscila)');
 });
 testar('Coeficientes enormes não geram gráfico ou selo em silêncio', () => {
     const d = C.obterDadosTipoFuncao('quadratica', { a: 1e300, b: 1e300, c: 1e300 });

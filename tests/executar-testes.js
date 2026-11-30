@@ -1,5 +1,5 @@
 /* ============================================================================
-   MATHLAB — ORQUESTRADOR CENTRAL DA SUÍTE DE TESTES AUTOMATIZADOS
+   CALCLAB — ORQUESTRADOR CENTRAL DA SUÍTE DE TESTES AUTOMATIZADOS
    Arquivo: tests/executar-testes.js
    Execução: npm test  (ou: node tests/executar-testes.js)
    ============================================================================ */
@@ -16,7 +16,10 @@ const suites = [
     'graficos-renderizacao.test.js',
     'integrais-modulo.test.js',
     'graficos-layout.test.js',
-    'trigonometria-modulo.test.js'
+    'trigonometria-modulo.test.js',
+    'correcoes-auditoria.test.js',
+    'propriedades-calculo.test.js',
+    'documentacao-links.test.js'
 ];
 
 for (const suite of suites) {

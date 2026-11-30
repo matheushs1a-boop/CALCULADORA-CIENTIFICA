@@ -20,8 +20,13 @@
     "test:ui": "node tests/interface-navegador.test.js",
     "test:ui-integrais": "node tests/interface-integrais.test.js",
     "test:trigonometria": "node tests/trigonometria-modulo.test.js",
+    "test:correcoes": "node tests/correcoes-auditoria.test.js",
+    "test:propriedades": "node tests/propriedades-calculo.test.js",
+    "test:golden": "node tests/regressao/golden/conferir.js",
+    "test:links": "node tests/documentacao-links.test.js",
     "test:firefox": "python3 tests/interface-firefox.py",
-    "test:teclado": "python3 tests/teclado-firefox.py"
+    "test:teclado": "python3 tests/teclado-firefox.py",
+    "test:correcoes-firefox": "python3 tests/correcoes-firefox.py"
   },
   "keywords": [
     "matematica",

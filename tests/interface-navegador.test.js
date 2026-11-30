@@ -8,7 +8,7 @@ catch (erro) { console.error('NÃO TESTADO: Playwright indisponível. Consulte R
 (async () => {
     let browser;
     try {
-        browser = await chromium.launch({ headless: true, executablePath: process.env.MATHLAB_BROWSER || undefined, args: ['--no-sandbox'] });
+        browser = await chromium.launch({ headless: true, executablePath: (process.env.CALCLAB_BROWSER || process.env.MATHLAB_BROWSER) || undefined, args: ['--no-sandbox'] });
     } catch (erro) {
         console.error(`NÃO TESTADO: navegador não iniciou. ${erro.message.split('\n')[0]}`);
         process.exitCode = 2; return;

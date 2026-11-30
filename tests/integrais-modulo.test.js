@@ -10,7 +10,7 @@ function dados(expr='x^2',a=0,b=3,tipo='definida'){
 function perto(a,b,tol=1e-6){assert.ok(Math.abs(a-b)<=tol,`${a} ≠ ${b}`);}
 let d=dados();assert.ok(d.verificado);perto(d.integral.resultado,9);
 assert.strictEqual(d.resultado,'∫₀³ x² dx = 9');assert.strictEqual(d.numero(d.integral.resultado),'9,000000');
-assert.deepStrictEqual(JSON.parse(JSON.stringify(d.janela)),{xMin:-.6,xMax:3.6,yMin:-.9,yMax:9.9});
+assert.deepStrictEqual(JSON.parse(JSON.stringify(d.janela)),{xMin:-.6,xMax:3.6,yMin:-1.44,yMax:9.9});
 for(const [n,v] of [[4,8.859375],[10,8.9775],[100,8.999775]])perto(d.medio(n),v);
 console.log('[OK] D1/D2/D5: janela, resultado único, três pontos médios e verificação.');
 d=dados('x^2',0,5);assert.ok(d.resultado.includes('125/3'));assert.strictEqual(d.numero(d.integral.resultado),'41,666667');

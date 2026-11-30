@@ -1,6 +1,6 @@
 """Aceitação real no Firefox via WebDriver, sem pacotes Python externos.
-Inicie geckodriver --port 4444 --allow-system-access e npm start (ou servidor na porta 5500).
-MATHLAB_URL, MATHLAB_WEBDRIVER e MATHLAB_SESSION permitem reutilizar ambientes.
+Inicie geckodriver --port 4444 --allow-system-access e npm start (servidor na porta 8000).
+CALCLAB_URL, CALCLAB_WEBDRIVER e CALCLAB_SESSION (ou os nomes antigos MATHLAB_*) permitem reutilizar ambientes.
 """
 import atexit
 import base64
@@ -15,8 +15,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/mathlab-evidencias-firefox')
-BASE = os.environ.get('MATHLAB_WEBDRIVER', 'http://127.0.0.1:4444')
-URL = os.environ.get('MATHLAB_URL', 'http://127.0.0.1:5500/index.html')
+BASE = os.environ.get('CALCLAB_WEBDRIVER') or os.environ.get('MATHLAB_WEBDRIVER', 'http://127.0.0.1:4444')
+URL = os.environ.get('CALCLAB_URL') or os.environ.get('MATHLAB_URL', 'http://127.0.0.1:8000/index.html')
 partes = urlsplit(URL)
 consulta = parse_qsl(partes.query, keep_blank_values=True)
 URL = urlunsplit(partes._replace(query=urlencode([*consulta, ('sem-abertura', '')])))
@@ -29,7 +29,7 @@ def request(path, data=None):
     except urllib.error.HTTPError as error:
         raise RuntimeError(error.read().decode()) from error
 
-session_file = os.environ.get('MATHLAB_SESSION')
+session_file = os.environ.get('CALCLAB_SESSION') or os.environ.get('MATHLAB_SESSION')
 sid = json.loads(Path(session_file).read_text())['value']['sessionId'] if session_file else request('/session', {
     'capabilities': {'alwaysMatch': {'browserName': 'firefox', 'moz:firefoxOptions': {'args': ['-headless']}}}})['sessionId']
 # Guarda o identificador e fecha apenas as sessões criadas por este teste.
@@ -226,12 +226,12 @@ js("document.getElementById('alg-tool-select').value='expansao';document.getElem
 time.sleep(.2)
 js("document.getElementById('alg-tool-trigger').click()")
 time.sleep(.25)
-check("document.querySelectorAll('#alg-tool-options [role=option]').length===7 && document.getElementById('alg-tool-trigger').getAttribute('aria-expanded')==='true'", 'Seletor de Álgebra: sete ferramentas preservadas')
+check("document.querySelectorAll('#alg-tool-options [role=option]').length===8 && document.getElementById('alg-tool-trigger').getAttribute('aria-expanded')==='true'", 'Seletor de Álgebra: oito ferramentas (Resolver equação + sete)')
 shot('seletor-algebra-depois')
 check("(()=>{const r=document.getElementById('alg-tool-options').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()", 'Lista de Álgebra cabe na janela sem recorte')
 cmd('/actions',{'actions':[{'type':'key','id':'algebra','actions':[{'type':'keyDown','value':'\ue015'},{'type':'keyUp','value':'\ue015'},{'type':'keyDown','value':'\ue007'},{'type':'keyUp','value':'\ue007'}]}]})
 check("MathLabApp.state.algebra.ferramenta==='simplificacao' && document.activeElement.id==='alg-tool-trigger'", 'Seletor de Álgebra: setas e Enter selecionam e mantêm foco')
-for tool in ['eq2','fatoracao','expansao','simplificacao','eq1','sistema','notaveis']:
+for tool in ['equacao','eq2','fatoracao','expansao','simplificacao','eq1','sistema','notaveis']:
     js("document.getElementById('alg-tool-trigger').click();const n=[...document.querySelectorAll('#alg-tool-select option')].findIndex(o=>o.value===arguments[0]);document.querySelector('[data-tool-index=\"'+n+'\"]').click()",tool)
     check('MathLabApp.state.algebra.ferramenta==='+json.dumps(tool), 'Ferramenta preservada: '+tool)
 select('funcoes')
