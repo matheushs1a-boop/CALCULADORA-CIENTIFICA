@@ -103,7 +103,11 @@ html, body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* Scrollbars discretas */
+/* Scrollbars discretas (Firefox usa as propriedades padrão; sem elas o trilho fica branco) */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -2827,3 +2831,96 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .sci-exemplos { margin-top: 10px; }
 .sci-exemplos > summary { width: fit-content; cursor: pointer; color: var(--text-secondary); }
 .sci-lista-exemplos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ============================================================================
+   RESOLVEDOR DE EQUAÇÕES (Álgebra → Resolver equação)
+   ============================================================================ */
+.eq-solver { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.eq-input { font-size: 16px; padding: 12px 14px; }
+.eq-hint { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.eq-result { display: flex; flex-direction: column; gap: 4px; }
+.eq-result:empty { display: none; }
+.eq-result-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.eq-result-value { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--green); overflow-wrap: anywhere; }
+.eq-result-note { font-size: 12px; color: var(--text-secondary); }
+.eq-error { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--red-soft); color: var(--red); font-size: 13px; }
+.eq-examples { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.eq-example-group { display: flex; flex-direction: column; gap: 6px; }
+.eq-example-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.eq-example-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.eq-example-chips .autocomplete-chip { font-family: var(--font-mono); }
+.eq-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
+.eq-summary-eq { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--text-main); overflow-wrap: anywhere; }
+.eq-steps { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.eq-step { display: flex; flex-direction: column; gap: 4px; }
+.eq-step-head { display: flex; align-items: center; gap: 8px; }
+.eq-step-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg-surface-3); color: var(--text-secondary); font-size: 11px; font-weight: 700; flex: none; }
+.step-rule { font-size: 11px; font-weight: 600; color: var(--primary); background: var(--primary-soft); padding: 2px 8px; border-radius: 999px; }
+.eq-step .step-math { overflow-wrap: anywhere; }
+.eq-discarded { margin: 12px 0; padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--amber-soft); background: var(--amber-soft); display: flex; flex-direction: column; gap: 6px; }
+.eq-discarded .section-heading, .eq-discarded .verification-line span:first-child { color: var(--amber); }
+
+/* ============================================================================
+   REFINAMENTO VISUAL (30/11/2026)
+   Menos moldura competindo com o resultado: um ponto focal por painel,
+   rótulos em tom de frase e controles que só aparecem quando têm função.
+   ============================================================================ */
+
+/* Elementos escondidos pelo atributo hidden não voltam por regras de display. */
+.graph-coords-pill[hidden], .math-display-box[hidden], .sci-display-top[hidden] { display: none !important; }
+
+/* Desfazer e refazer moram no cabeçalho do painel, sem uma faixa só para eles. */
+.area-left { position: relative; }
+.input-history-tools { position: absolute; top: 6px; right: 10px; z-index: 2; padding: 0; border: 0; background: none; gap: 4px; }
+.input-history-tools > span { display: none; }
+.input-history-tools .header-btn { width: 32px; min-width: 32px; height: 32px; min-height: 32px; border-color: transparent; background: transparent; color: var(--text-secondary); }
+.input-history-tools .header-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+.area-left > .panel-header { padding-right: 88px; }
+/* O subtítulo do painel esquerdo repetia o título. */
+#left-panel-badge { display: none; }
+
+/* Rótulos em tom de frase, sem caixa alta espaçada. */
+.ready-formula-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ready-formula-label { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+#btn-see-as-text { width: auto; height: 28px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+.section-heading { letter-spacing: 0; text-transform: none; }
+
+/* Cartões de modelo: nome e fórmula bastam; a miniatura da curva parecia quebrada. */
+.mini-template-curve { display: none; }
+.mini-template-card { min-height: 0; padding: 8px 10px; gap: 2px; }
+
+/* Exemplos alinhados à esquerda, lado a lado. */
+.exemplos-modulo { justify-content: flex-start; gap: 8px; }
+
+/* Visor da Científica: sem a faixa RAD/EXATO repetida, o foco é a expressão e o resultado. */
+.sci-display-top { justify-content: flex-end; }
+.painel-orientacao { margin: 4px 2px 12px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+
+/* Parâmetros de Funções: o campo numérico vazio não colapsa em uma faixa fina. */
+.slider-value-badge { min-height: 30px; }
+
+/* Ferramentas do gráfico no canto inferior esquerdo: não cobrem rótulos do topo. */
+.visual-toolbar { top: auto; bottom: 12px; left: 12px; right: auto; background: color-mix(in srgb, var(--bg-surface) 88%, transparent); }
+
+/* Geometria: a etiqueta da figura e a mensagem não se sobrepõem. */
+.math-display-box .display-top-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.math-display-box .display-top-bar > * { position: static; }
+
+/* Celular e tablet estreito: a página rola inteira; nenhum painel corta o conteúdo. */
+@media (max-width: 850px) {
+    .workspace, .workspace.mode-no-visual, .workspace.visual-collapsed { height: auto; min-height: calc(100vh - var(--header-height) - var(--nav-height)); overflow: visible; padding: 8px; gap: 8px; }
+    html, body { height: auto; overflow-y: auto; }
+    .workspace-panel { min-height: 0; overflow: visible; }
+    .workspace-panel > .panel-body { overflow: visible; flex: none; }
+    .area-center { min-height: 360px; }
+    .input-panel-footer { position: sticky; bottom: 0; z-index: 3; background: var(--bg-surface); }
+}
+
+/* Teclado logo abaixo dos seletores, sem vão no meio do painel. */
+.scientific-keypad { margin-top: 4px; }
+
+/* Resultado negativo (não existe, indefinido) não usa a cor de sucesso. */
+.result-hero-value.result-hero-value--neutro { color: var(--orange, #F59E0B) !important; }
+[data-theme="light"] .result-hero-value.result-hero-value--neutro { color: #B45309 !important; }
+.module-tab.active { color: var(--text-main); }
+[data-theme="light"] .module-tab.active { color: #1D4ED8; }
