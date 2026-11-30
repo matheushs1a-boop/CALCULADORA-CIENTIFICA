@@ -47,7 +47,8 @@ const MathLabApp = {
 
             // Módulo 02: Álgebra
             algebra: {
-                ferramenta: 'eq2', // 'eq2' | 'eq1' | 'fatoracao' | 'expansao' | 'simplificacao' | 'sistema' | 'notaveis'
+                ferramenta: 'equacao', // 'equacao' | 'eq2' | 'eq1' | 'fatoracao' | 'expansao' | 'simplificacao' | 'sistema' | 'notaveis'
+                equacao: '',
                 abaAtiva: 'resolucao',
                 eq2: { a: '', b: '', c: '' },
                 eq1: { a: '', b: '' },
@@ -515,7 +516,8 @@ const MathLabApp = {
                 if (chaves[tipo]) return falta(...chaves[tipo].map(chave => st.quad[chave]));
                 return falta(...Object.values(st.paramsExtras[tipo] || {}));
             }
-            case 'algebra': return st.ferramenta === 'eq1' ? falta(...Object.values(st.eq1)) :
+            case 'algebra': return st.ferramenta === 'equacao' ? !String(st.equacao ?? '').trim() :
+                st.ferramenta === 'eq1' ? falta(...Object.values(st.eq1)) :
                 ['sistema','simplificacao','expansao','notaveis'].includes(st.ferramenta)
                     ? !st.expressaoCustom.trim() : falta(st.eq2.a, st.eq2.b, st.eq2.c);
             case 'limites': return st.exemploAtivo === 'custom' && falta(st.funcaoCustom, st.pontoCustom);
@@ -523,7 +525,7 @@ const MathLabApp = {
             case 'integrais': return falta(st.funcaoExpr) || (st.tipo === 'definida' && falta(st.a, st.b));
             case 'geometria': {
                 const medidas = { circulo:['r'], quadrado:['l'], retangulo:['b','h'], triangulo:['b','h'],
-                    trapezio:['B','b','h'], losango:['D','d'], cubo:['l'], paralelepipedo:['a','b','c'],
+                    trapezio:['B','b','h'], losango:['D','d'], cubo:['a'], paralelepipedo:['a','b','c'],
                     esfera:['r'], cilindro:['r','h'], cone:['r','h'] };
                 return falta(...medidas[st.figura].map(chave => st.params[chave]));
             }
@@ -551,6 +553,7 @@ const MathLabApp = {
             (mod === 'funcoes' && this.obterDadosAtuaisFuncoes().invalido) ||
             (mod === 'integrais' && !this.state.integrais.dados?.valido) ||
             (mod === 'cientifica' && this.avaliarEntradaCientifica().erro) ||
+            (mod === 'algebra' && this.state.algebra.ferramenta === 'equacao' && !MathLabCalc.resolverEquacao(this.state.algebra.equacao).valido) ||
             Boolean(document.querySelector('.formula-slot.slot-invalid'));
         botao.setAttribute('aria-disabled', String(Boolean(invalido)));
         botao.title = invalido ? 'Preencha os campos com uma entrada válida para gerar' : 'Gerar relatório';
@@ -563,6 +566,7 @@ const MathLabApp = {
         document.querySelectorAll('#left-panel-body .result-primary, #left-panel-body .result-secondary, #left-panel-body .result-hero-value')
             .forEach(elemento => { elemento.textContent = '—'; });
         document.querySelectorAll('#left-panel-body input[readonly]').forEach(campo => { campo.value = ''; });
+        document.querySelectorAll('#left-panel-body .math-display-box').forEach(caixa => { caixa.hidden = true; });
         const painel = document.getElementById('right-panel-body');
         painel.innerHTML = '<section class="result-hero-card"><p>Aguardando entrada.</p>' +
             '<button type="button" class="header-btn" id="btn-abrir-exemplos">Exemplos</button></section>';
@@ -584,7 +588,7 @@ const MathLabApp = {
 
         canvasWrap.style.display = 'block';
         customWrap.style.display = 'none';
-        toolbar.style.display = 'flex';
+        toolbar.style.display = configGrafico?.mensagemVazia ? 'none' : 'flex';
 
         const canvas = document.getElementById('main-graph-canvas');
         MathLabGraph.conectarCanvas(canvas, configGrafico);
@@ -644,13 +648,10 @@ const MathLabApp = {
         leftBody.innerHTML = `
             <!-- Visor Principal -->
             <div class="math-display-box">
-                <div class="display-top-bar">
+                <div class="display-top-bar sci-display-top" ${st.memoria ? '' : 'hidden'}>
                     <div class="display-badges">
-                        <span class="mini-pill active">${st.unidadeAngulo.toUpperCase()}</span>
-                        <span class="mini-pill">${st.modoSaida.toUpperCase()}</span>
                         <span class="mini-pill" id="sci-mem" title="Memória: ${MathLabCalc.fmt(st.memoria)}" ${st.memoria ? '' : 'hidden'}>M</span>
                     </div>
-                    <span>Expressão</span>
                 </div>
                 <div class="expression-input-row">
                     <input type="text" id="sci-expr-input" class="expression-input" value="${this.escaparHTML(st.expressao)}" placeholder="Digite uma expressão, ex.: 2+3×4" aria-label="Expressão matemática">
@@ -661,7 +662,7 @@ const MathLabApp = {
                         <span class="result-primary" id="sci-res-primary" style="color:${avaliacao.erro ? 'var(--red)' : 'var(--text-main)'};">
                             ${avaliacao.erro ? 'Erro' : (avaliacao.resultadoExibido ?? '0')}
                         </span>
-                        <span class="result-secondary" id="sci-res-secondary" ${avaliacao.erro || avaliacao.vazio || st.modoSaida !== 'exato' ? 'hidden' : ''}>(≈ ${avaliacao.resultadoDecimal ?? ''})</span>
+                        <span class="result-secondary" id="sci-res-secondary" ${avaliacao.erro || avaliacao.vazio || st.modoSaida !== 'exato' || avaliacao.resultadoDecimal === avaliacao.resultadoExibido ? 'hidden' : ''}>(≈ ${avaliacao.resultadoDecimal ?? ''})</span>
                     </div>
                 </div>
             </div>
@@ -686,7 +687,7 @@ const MathLabApp = {
                     <button type="button" class="btn-tiny-tool" data-sci-exemplo="(2/3)^(−2)">(2/3)^(−2)</button>
                     <button type="button" class="btn-tiny-tool" data-sci-exemplo="sen(π/6)+√16">sen(π/6)+√16</button>
                     <button type="button" class="btn-tiny-tool" data-sci-exemplo="5!">5!</button>
-                    <button type="button" class="btn-tiny-tool" data-sci-exemplo="ln(8)/ln(2)">log₂(8)</button>
+                    <button type="button" class="btn-tiny-tool" data-sci-exemplo="log₂(8)">log₂(8)</button>
                     <button type="button" class="btn-tiny-tool" data-sci-exemplo="1/3">1/3</button>
                 </div>
             </details>
@@ -726,10 +727,7 @@ const MathLabApp = {
             blocoResolucao = '<p>Pressione Enter ou = para calcular o exemplo.</p>';
         } else if (av.vazio) {
             blocoResolucao = `
-                <div class="info-section">
-                    <span class="section-heading">Estado Vazio</span>
-                    <p style="color:var(--text-secondary);font-size:12.5px;">Insira uma expressão matemática no visor ou utilize o teclado científico para ver o passo a passo.</p>
-                </div>
+                <p class="painel-orientacao">Digite uma expressão ou use o teclado. O passo a passo aparece aqui.</p>
             `;
         } else {
             blocoResolucao = `
@@ -920,16 +918,31 @@ const MathLabApp = {
         return av;
     },
 
+    /**
+     * Porcentagem relativa de calculadora, da esquerda para a direita e dentro de cada
+     * parêntese: A ± n% = A·(1 ± n/100). Assim 200 + 10% = 220, 200 + 10% + 5 = 225 e
+     * 100 + 20% + 10% = 132. Um n% isolado (50%, 200 × 15%) vale n/100.
+     */
     interpretarPorcentagem(texto) {
-        const relativa = texto.match(/^(.+)\s*([+−-])\s*(\d+(?:[.,]\d+)?)\s*%\s*$/);
-        if (relativa && !MathLabCalc.validarSintaxeSegura(relativa[1])) {
-            const [, base, operador, taxa] = relativa;
-            const valor = base.trim();
-            if (!/[+−*/^·×÷-]$/.test(valor)) {
-                return `(${valor}) ${operador} (${valor}) · (${taxa}/100)`;
+        let t = String(texto);
+        for (let guarda = 0; guarda < 50; guarda++) {
+            const m = /([+−-])\s*(\d+(?:[.,]\d+)?)\s*%/.exec(t);
+            if (!m) break;
+            // Início do grupo em que o % está: logo após o "(" ainda aberto à esquerda.
+            let inicio = 0, nivel = 0;
+            for (let i = m.index - 1; i >= 0; i--) {
+                if (t[i] === ')') nivel++;
+                else if (t[i] === '(') { if (nivel === 0) { inicio = i + 1; break; } nivel--; }
+            }
+            const base = t.slice(inicio, m.index).trim();
+            const fim = m.index + m[0].length;
+            if (base && !/[+−*/^·×÷(-]$/.test(base) && !MathLabCalc.validarSintaxeSegura(base)) {
+                t = `${t.slice(0, inicio)}((${base}) · (1 ${m[1]} ${m[2]}/100))${t.slice(fim)}`;
+            } else {
+                t = `${t.slice(0, m.index)}${m[1]} (${m[2]}/100)${t.slice(fim)}`;
             }
         }
-        return texto.replace(/(\d+(?:[.,]\d+)?)\s*%/g, '($1/100)');
+        return t.replace(/(\d+(?:[.,]\d+)?)\s*%/g, '($1/100)');
     },
 
     atualizarVisorCientifico(av = this.avaliarEntradaCientifica()) {
@@ -937,7 +950,7 @@ const MathLabApp = {
         principal.textContent = av.erro ? 'Erro' : (av.resultadoExibido ?? '0');
         principal.style.color = av.erro ? 'var(--red)' : 'var(--text-main)';
         const decimal = document.getElementById('sci-res-secondary');
-        decimal.hidden = av.erro || av.vazio || this.state.cientifica.modoSaida !== 'exato';
+        decimal.hidden = av.erro || av.vazio || this.state.cientifica.modoSaida !== 'exato' || av.resultadoDecimal === av.resultadoExibido;
         decimal.textContent = decimal.hidden ? '' : `(≈ ${av.resultadoDecimal})`;
         this.renderizarPainelDireitoCientifica(av);
     },
@@ -947,11 +960,46 @@ const MathLabApp = {
         st.aguardaConfirmacao = false;
         const av = this.avaliarEntradaCientifica();
         if (!av.erro && !av.vazio) {
-            this._ultimoResultadoCientifico = av.resultadoExato;
+            this._ultimoResultadoCientifico = this.textoExatoParaAns(av);
             this._resultadoNoVisor = { expressao: st.expressao, valor: av.resultadoExato };
             this.adicionarAoHistorico(st.expressao, av.resultadoExibido, 'cientifica', 'Científica');
         }
         this.atualizarVisorCientifico(av);
+    },
+
+    // Ans insere a fração exata quando ela representa o valor (1/3); senão, o decimal
+    // com 12 algarismos (π → 3,14159265359), nunca o texto arredondado do visor.
+    textoExatoParaAns(av) {
+        const fracao = String(av.resultadoExato).replace('−', '-').match(/^(-?\d+)(?:\/(\d+))?$/);
+        if (fracao && Math.abs(Number(fracao[1]) / Number(fracao[2] ?? 1) - av.valor) <= 1e-12 * Math.max(1, Math.abs(av.valor))) {
+            return av.resultadoExato;
+        }
+        // Inteiro acima de 2⁵³ não é exato em ponto flutuante: 20! vira 2,43290200817664e18, não 2432902008180000000.
+        if (Math.abs(av.valor) >= 1e15 && !Number.isSafeInteger(av.valor)) {
+            return av.valor.toPrecision(15).replace(/\.?0+e/, 'e').replace('e+', 'e').replace(/-/g, '−').replace('.', ',');
+        }
+        return MathLabCalc.fmtCompleto(av.valor);
+    },
+
+    // ± só remove o sinal externo quando os parênteses envolvem a expressão inteira:
+    // −(2+3) → 2+3, mas −(2)+(3) → −(−(2)+(3)).
+    alternarSinal(alvo) {
+        const corpo = alvo.replace(/^[−-]/, '');
+        const envolve = texto => {
+            if (!texto.startsWith('(') || !texto.endsWith(')')) return false;
+            let nivel = 0;
+            for (let i = 0; i < texto.length; i++) {
+                if (texto[i] === '(') nivel++;
+                if (texto[i] === ')') nivel--;
+                if (nivel === 0) return i === texto.length - 1;
+            }
+            return false;
+        };
+        if (corpo !== alvo) {
+            if (/^[\d.,]+$/.test(corpo)) return corpo;
+            if (envolve(corpo)) return corpo.slice(1, -1);
+        }
+        return /^[\d.,]*$/.test(alvo) ? `−${alvo}` : `−(${alvo})`;
     },
 
     vincularTecladoCalculadora(teclado, campoId) {
@@ -977,6 +1025,8 @@ const MathLabApp = {
         const indicador = document.getElementById('sci-mem') ?? document.querySelector('[data-function-memory]');
         if (indicador) {
             indicador.hidden = !this.state.cientifica.memoria;
+            const barra = indicador.closest('.sci-display-top');
+            if (barra) barra.hidden = indicador.hidden;
             indicador.title = `Memória: ${MathLabCalc.fmt(this.state.cientifica.memoria)}`;
         }
     },
@@ -1002,15 +1052,22 @@ const MathLabApp = {
         if (keyMem && keyMem !== 'mr') {
             const av = cientifica ? this.avaliarEntradaCientifica() :
                 MathLabCalc.avaliarCientifica(this.interpretarPorcentagem(texto), st.unidadeAngulo);
-            const [numerador, denominador = '1'] = (av.resultadoExato ?? '').replace('−', '-').split('/');
-            const numero = numerador ? Number(numerador.replace(',', '.')) / Number(denominador) : NaN;
+            // Usa o valor numérico completo, não o texto arredondado do visor (π ≠ 3,1416).
+            const numero = av.erro || av.vazio ? NaN : av.valor;
             if (keyMem === 'mc') st.memoria = 0;
-            else if (Number.isFinite(numero)) st.memoria += keyMem === 'm+' ? numero : -numero;
+            else if (Number.isFinite(numero)) {
+                // Somas sucessivas não acumulam resíduo: 0,1 + 0,2 guarda 0,3.
+                // A soma guarda o valor completo; o arredondamento a 12 algarismos fica só na exibição (MR).
+                st.memoria = (st.memoria + (keyMem === 'm+' ? numero : -numero)) || 0;
+            }
             this.atualizarMemoriaCientifica();
             return;
         }
 
-        if (keyMem === 'mr') inserir = String(st.memoria).replace('.', ',');
+        if (keyMem === 'mr') {
+            inserir = MathLabCalc.fmtCompleto(st.memoria);
+            if (st.memoria < 0) inserir = `(${inserir})`;
+        }
         if (keyAct === 'ans') {
             if (this._ultimoResultadoCientifico == null) return;
             inserir = this._ultimoResultadoCientifico;
@@ -1049,10 +1106,20 @@ const MathLabApp = {
                 const base = !alvo || /^(?:\d+(?:[.,]\d+)?|[xπe])$/.test(alvo) ? alvo : `(${alvo})`;
                 inserir = base + (keyAct === 'square' ? '^2' : '^');
             }
+            if (keyAct === 'sign' && !alvo) {
+                // Sem seleção, com o cursor no meio: troca o sinal do número sob o cursor (2| + 3 → −2 + 3).
+                let i = inicio, j = inicio;
+                while (i > 0 && /[\d.,]/.test(texto[i - 1])) i--;
+                while (j < texto.length && /[\d.,]/.test(texto[j])) j++;
+                if (i === j) return;
+                if (i > 0 && /[−-]/.test(texto[i - 1]) && (i === 1 || /[\s(+−*/^·×÷-]/.test(texto[i - 2]))) i--;
+                inicio = i; fim = j; alvo = texto.slice(i, j);
+            }
             if (keyAct === 'sign') {
-                const negativo = alvo.match(/^[−-](?:([\d.,]+)|\((.+)\))$/);
-                inserir = negativo ? negativo[1] ?? negativo[2] :
-                    /^[\d.,]*$/.test(alvo) ? `−${alvo}` : `−(${alvo})`;
+                inserir = this.alternarSinal(alvo);
+                // Depois de um operador, o número negativo vai entre parênteses: 2 − (−3), não 2 − −3.
+                const antes = texto.slice(0, inicio).trimEnd();
+                if (/^−/.test(inserir) && /[+−*/^·×÷-]$/.test(antes) && !/^−\(/.test(inserir)) inserir = `(${inserir})`;
             }
             if (keyFn) {
                 const abertura = { '|': 'abs(', 'e^': 'e^(', '√(': 'sqrt(' }[keyFn] ?? keyFn;
@@ -1163,6 +1230,168 @@ const MathLabApp = {
     /* ========================================================================
        MÓDULO 02 — ÁLGEBRA
        ======================================================================== */
+    /* Exemplos do resolvedor, agrupados pela propriedade que exercitam. */
+    exemplosEquacao: [
+        ['Passar para o outro lado', ['2x + 3 = 11', '5 − x = 2', '2x + 3 = x + 7', '3(x − 2) = 12']],
+        ['Inverter', ['1/x = 4', '4/(x − 1) = 2', 'x^(−2) = 4', '(x + 1)/(x − 2) = 3']],
+        ['Elevar e tirar a raiz', ['√(x + 5) = 3', 'x² = 49', 'x³ = −8', '√(x + 7) = x + 1']],
+        ['Potências e logaritmos', ['2^x = 32', '3·2^x = 24', 'ln(x) = 2', 'log(x) = 3', '2^x = 4^(x − 1)']],
+        ['Módulo, trigonometria e polinômios', ['|2x − 1| = 5', 'sen(x) = 1/2', 'x² − 5x + 6 = 0', 'x³ − 6x² + 11x − 6 = 0']]
+    ],
+
+    renderAlgebraEquacao() {
+        const st = this.state.algebra;
+        st.equacao = st.equacao ?? '';
+        document.getElementById('left-panel-title').textContent = 'Álgebra';
+        document.getElementById('left-panel-badge').textContent = 'Resolver equação';
+        document.getElementById('left-panel-actions').innerHTML = '';
+        const leftBody = document.getElementById('left-panel-body');
+        leftBody.innerHTML = `
+            <div class="control-group">
+                <label class="field-label" for="alg-tool-select">Ferramenta</label>
+                <select id="alg-tool-select" class="field-select">
+                    <option value="equacao" selected>Resolver equação</option>
+                    <option value="eq2">Equações do 2º Grau</option>
+                    <option value="fatoracao">Fatoração Polinomial</option>
+                    <option value="expansao">Expansão Algébrica</option>
+                    <option value="simplificacao">Simplificação Racional</option>
+                    <option value="eq1">Equações do 1º Grau</option>
+                    <option value="sistema">Sistemas Lineares 2×2</option>
+                    <option value="notaveis">Produtos Notáveis</option>
+                </select>
+            </div>
+            <div class="eq-solver">
+                <label class="field-label" for="alg-eq-input">Equação em x</label>
+                <input type="text" id="alg-eq-input" class="normal-mono-input eq-input" value="${this.escaparHTML(st.equacao)}"
+                       placeholder="Ex.: 2x + 3 = 11" autocomplete="off" spellcheck="false" aria-describedby="alg-eq-msg">
+                <p class="eq-hint" id="alg-eq-msg">Use x e um sinal =. Aceita frações, potências (^), √, |x|, ln, log, log₂ e sen.</p>
+                <div class="eq-result" id="alg-eq-result" aria-live="polite"></div>
+            </div>
+            <div class="exemplos-modulo eq-examples" aria-label="Exemplos por propriedade">
+                ${this.exemplosEquacao.map(([grupo, lista]) => `
+                    <div class="eq-example-group">
+                        <span class="eq-example-title">${grupo}</span>
+                        <div class="eq-example-chips">${lista.map(e => `<button type="button" class="autocomplete-chip" data-eq-exemplo="${this.escaparHTML(e)}">${this.escaparHTML(e)}</button>`).join('')}</div>
+                    </div>`).join('')}
+            </div>`;
+
+        this.renderizarAbasCentro([
+            { id: 'equacao', rotulo: 'Resolver equação' },
+            { id: 'eq2', rotulo: 'Eq. 2º Grau' },
+            { id: 'eq1', rotulo: 'Eq. 1º Grau' },
+            { id: 'fatoracao', rotulo: 'Fatoração' },
+            { id: 'expansao', rotulo: 'Expansão' },
+            { id: 'simplificacao', rotulo: 'Simplificação' },
+            { id: 'sistema', rotulo: 'Sistemas' },
+            { id: 'notaveis', rotulo: 'Prod. Notáveis' }
+        ], 'equacao', nova => { st.ferramenta = nova; this.renderModuloAlgebra(); });
+
+        document.getElementById('right-panel-title').textContent = 'Resolução passo a passo';
+        document.getElementById('right-panel-actions').innerHTML = '';
+        this.atualizarResolucaoEquacao();
+
+        const campo = document.getElementById('alg-eq-input');
+        campo.addEventListener('input', () => {
+            st.equacao = campo.value;
+            this.atualizarResolucaoEquacao();
+            this.atualizarBotaoGerar();
+        });
+        campo.addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const r = MathLabCalc.resolverEquacao(st.equacao);
+            if (r.valido) this.adicionarAoHistorico(r.equacao, r.conjunto, 'algebra', 'Álgebra');
+        });
+        leftBody.querySelectorAll('[data-eq-exemplo]').forEach(botao => botao.addEventListener('click', () => {
+            this.salvarSnapshotUndo?.();
+            st.equacao = botao.dataset.eqExemplo;
+            this.renderModuloAlgebra();
+            document.getElementById('alg-eq-input')?.focus({ preventScroll: true });
+        }));
+        document.getElementById('alg-tool-select').addEventListener('change', e => { st.ferramenta = e.target.value; this.renderModuloAlgebra(); });
+        this.prepararSeletorAlgebra();
+    },
+
+    /** Atualiza resultado, gráfico e passos sem recriar o campo (o cursor fica onde está). */
+    atualizarResolucaoEquacao() {
+        const st = this.state.algebra;
+        const r = MathLabCalc.resolverEquacao(st.equacao);
+        const esc = t => this.escaparHTML(t);
+        const caixa = document.getElementById('alg-eq-result');
+        const direita = document.getElementById('right-panel-body');
+        if (!caixa || !direita) return;
+        if (r.vazio) {
+            caixa.innerHTML = '';
+            this.mostrarResultadoVazio();
+            return;
+        }
+        if (!r.valido) {
+            caixa.innerHTML = `<div class="eq-error" role="alert">${esc(r.mensagem)}</div>`;
+            direita.innerHTML = `<section class="result-hero-card"><p>${esc(r.mensagem)}</p></section>`;
+            this.ativarPalcoCanvas({ janela: { xMin: -10, xMax: 10, yMin: -10, yMax: 10 }, curvas: [], marcadores: [], mensagemVazia: 'Revise a equação' }, 'Interpretação gráfica', '');
+            return;
+        }
+        const resumo = r.semX ? r.conjunto : r.conjunto;
+        const decimais = r.solucoes.filter(s => s.aproximado && !s.texto.startsWith('≈')).map(s => `${esc(s.texto)} ≈ ${esc(MathLabCalc.fmtResultado(s.valor, 4))}`);
+        caixa.innerHTML = `
+            <span class="eq-result-label">Conjunto solução</span>
+            <span class="eq-result-value">${esc(resumo)}</span>
+            ${decimais.length ? `<span class="eq-result-note">${decimais.join(' · ')}</span>` : ''}
+            ${r.periodica ? `<span class="eq-result-note">${esc(r.periodica)}</span>` : ''}`;
+
+        // Centro: as soluções são as abscissas onde y = 1º membro cruza y = 2º membro.
+        const xs = r.solucoes.map(s => s.valor);
+        const xMin = xs.length ? Math.min(...xs) - 5 : -10, xMax = xs.length ? Math.max(...xs) + 5 : 10;
+        const amostras = [];
+        for (let i = 0; i <= 200; i++) {
+            const x = xMin + (xMax - xMin) * i / 200;
+            for (const y of [r.fnL(x), r.fnR(x)]) if (Number.isFinite(y)) amostras.push(y);
+        }
+        amostras.sort((a, b) => a - b);
+        const q = f => amostras.length ? amostras[Math.min(amostras.length - 1, Math.floor(f * amostras.length))] : 0;
+        let yMin = Math.min(q(0.05), 0), yMax = Math.max(q(0.95), 0);
+        if (yMax - yMin < 4) { yMin -= 2; yMax += 2; }
+        const folga = (yMax - yMin) * 0.15;
+        const [ladoE, ladoD] = r.equacao.split(' = ');
+        this.ativarPalcoCanvas({
+            janela: { xMin, xMax, yMin: yMin - folga, yMax: yMax + folga },
+            curvas: [
+                { rotulo: `y = ${ladoE}`, cor: '#3B82F6', fn: r.fnL },
+                { rotulo: `y = ${ladoD}`, cor: '#22C55E', fn: r.fnR }
+            ],
+            marcadores: r.solucoes.slice(0, 12).map(s => ({ x: s.valor, y: s.esquerda, rotulo: `x = ${s.texto.replace('≈ ', '≈')}`, cor: '#EF4444' }))
+        }, 'Interpretação gráfica', r.equacao);
+
+        const passos = r.passos.map((p, i) => `
+            <li class="step-card eq-step">
+                <span class="eq-step-head"><span class="eq-step-num">${i + 1}</span><span class="step-rule">${esc(p.regra)}</span></span>
+                <span class="step-title">${esc(p.titulo)}</span>
+                <span class="step-math">${esc(p.math)}</span>
+            </li>`).join('');
+        const descartadas = r.descartadas.length ? `
+            <div class="eq-discarded" role="note">
+                <span class="section-heading">Candidatos descartados</span>
+                ${r.descartadas.map(d => `<div class="verification-line"><span>✗</span><span>x = ${esc(d.texto)}: ${esc(d.motivo)}.</span></div>`).join('')}
+            </div>` : '';
+        const verificacao = r.verificacao.length ? `
+            <div class="verification-box">
+                <div class="section-header-line">
+                    <span class="section-heading">Conferência por substituição</span>
+                    <span class="verified-badge">${r.numerico ? 'Aproximado' : 'Conferido'}</span>
+                </div>
+                ${r.verificacao.map(l => `<div class="verification-line"><span>✓</span><span>${esc(l)}</span></div>`).join('')}
+            </div>` : '';
+        direita.innerHTML = `
+            <div class="eq-summary">
+                <span class="mini-pill active">${esc(r.metodo || 'Resolução')}</span>
+                <span class="eq-summary-eq">${esc(r.equacao)}</span>
+            </div>
+            <ol class="steps-list eq-steps">${passos}</ol>
+            ${descartadas}
+            ${verificacao}
+            ${r.numerico ? '<p class="eq-hint">Solução numérica: procuram-se raízes em x ∈ [−100, 100]; fora desse intervalo podem existir outras.</p>' : ''}`;
+    },
+
     // Mantém o select como fonte de valor e usa uma lista acessível com o tema do app.
     prepararSeletorAlgebra() {
         this._seletorAlgebraAbort?.abort();
@@ -1171,7 +1400,7 @@ const MathLabApp = {
         if(!fonte)return;
         const controller=new AbortController(),signal=controller.signal;
         this._seletorAlgebraAbort=controller;
-        const descricoes={eq2:['Equações do 2º grau','ax² + bx + c = 0'],fatoracao:['Fatoração polinomial','Escrever como produto de fatores'],expansao:['Expansão algébrica','Desenvolver produtos e potências'],simplificacao:['Simplificação racional','Reduzir frações algébricas'],eq1:['Equações do 1º grau','ax + b = 0'],sistema:['Sistemas lineares 2×2','Duas equações, duas incógnitas'],notaveis:['Produtos notáveis','Identidades algébricas fundamentais']};
+        const descricoes={equacao:['Resolver equação','Qualquer equação em x, com os passos'],eq2:['Equações do 2º grau','ax² + bx + c = 0'],fatoracao:['Fatoração polinomial','Escrever como produto de fatores'],expansao:['Expansão algébrica','Desenvolver produtos e potências'],simplificacao:['Simplificação racional','Reduzir frações algébricas'],eq1:['Equações do 1º grau','ax + b = 0'],sistema:['Sistemas lineares 2×2','Duas equações, duas incógnitas'],notaveis:['Produtos notáveis','Identidades algébricas fundamentais']};
         fonte.hidden=true;
         const label=fonte.previousElementSibling;
         label.id='alg-tool-label';label.htmlFor='alg-tool-trigger';
@@ -1233,6 +1462,7 @@ const MathLabApp = {
 
     renderModuloAlgebra() {
         const st = this.state.algebra;
+        if (st.ferramenta === 'equacao') { this.renderAlgebraEquacao(); return; }
         document.getElementById('left-panel-title').textContent = 'Álgebra Simbólica';
         document.getElementById('left-panel-badge').textContent = 'Equações e Fatoração';
         document.getElementById('left-panel-actions').innerHTML = '';
@@ -1291,17 +1521,19 @@ const MathLabApp = {
                 ],
                 verificacao: ['Para x = 3: (9 − 4)/(3 − 2) = 5  e  3 + 2 = 5']
             },
-            eq1: {
-                nome: 'Equação do 1º Grau',
-                expr: '3x − 12 = 0',
-                solucao: 'x = 4',
-                fatorada: '3(x − 4) = 0',
-                passos: [
-                    { titulo: '1. Isolar o termo com a incógnita x', math: '3x = 12' },
-                    { titulo: '2. Dividir ambos os membros por a = 3', math: 'x = 12 / 3 ⇒ x = 4' }
-                ],
-                verificacao: ['Substituição: 3(4) − 12 = 12 − 12 = 0']
-            },
+            eq1: (() => {
+                const { a: a1, b: b1 } = st.eq1;
+                const r = MathLabCalc.resolverEquacao(`(${a1})x + (${b1}) = 0`);
+                const texto = `${MathLabCalc.fmtCompleto(Number(a1))}x ${Number(b1) < 0 ? '−' : '+'} ${MathLabCalc.fmtCompleto(Math.abs(Number(b1)))} = 0`;
+                return {
+                    nome: 'Equação do 1º Grau',
+                    expr: texto,
+                    solucao: r.valido ? r.conjunto : '—',
+                    fatorada: r.valido && r.solucoes.length === 1 && Number(a1) ? `${MathLabCalc.fmtCompleto(Number(a1))}(x − ${this.escaparHTML(r.solucoes[0].texto)}) = 0` : texto,
+                    passos: (r.passos || []).map((p, i) => ({ titulo: `${i + 1}. ${this.escaparHTML(p.titulo)}`, math: this.escaparHTML(p.math) })),
+                    verificacao: (r.verificacao || []).map(l => this.escaparHTML(l))
+                };
+            })(),
             sistema: {
                 nome: 'Sistema Linear 2×2',
                 expr: '{ x + y = 5  ;  2x − y = 1 }',
@@ -1350,6 +1582,7 @@ const MathLabApp = {
             <div class="control-group">
                 <label class="field-label" for="alg-tool-select">Ferramenta Algébrica</label>
                 <select id="alg-tool-select" class="field-select">
+                    <option value="equacao">Resolver equação</option>
                     <option value="eq2" ${st.ferramenta === 'eq2' ? 'selected' : ''}>Equações do 2º Grau (x² − 5x + 6 = 0)</option>
                     <option value="fatoracao" ${st.ferramenta === 'fatoracao' ? 'selected' : ''}>Fatoração Polinomial</option>
                     <option value="expansao" ${st.ferramenta === 'expansao' ? 'selected' : ''}>Expansão Algébrica</option>
@@ -1388,7 +1621,9 @@ const MathLabApp = {
 
         // Abas das ferramentas algébricas no centro + Gráfico das raízes
         this.renderizarAbasCentro([
+            { id: 'equacao', rotulo: 'Resolver equação' },
             { id: 'eq2', rotulo: 'Eq. 2º Grau' },
+            { id: 'eq1', rotulo: 'Eq. 1º Grau' },
             { id: 'fatoracao', rotulo: 'Fatoração' },
             { id: 'expansao', rotulo: 'Expansão' },
             { id: 'simplificacao', rotulo: 'Simplificação' },
@@ -1410,10 +1645,12 @@ const MathLabApp = {
                 marcadores: [{ x: 2, y: 3, rotulo: 'Solução (2, 3)', cor: '#EF4444' }]
             }, 'Interpretação Geométrica na Álgebra', dados.expr);
         } else {
-            const fnPlot = st.ferramenta === 'eq2' ? q.fn : (x => x * x - 5 * x + 6);
-            const raizesPlot = st.ferramenta === 'eq2' ? q.raizesNum : [2, 3];
+            const a1 = Number(st.eq1.a), b1 = Number(st.eq1.b);
+            const fnPlot = st.ferramenta === 'eq2' ? q.fn : st.ferramenta === 'eq1' ? (x => a1 * x + b1) : (x => x * x - 5 * x + 6);
+            const raizesPlot = st.ferramenta === 'eq2' ? q.raizesNum : st.ferramenta === 'eq1' ? (a1 ? [-b1 / a1] : []) : [2, 3];
+            const centro = raizesPlot.length ? raizesPlot.reduce((s, r) => s + r, 0) / raizesPlot.length : 2.5;
             this.ativarPalcoCanvas({
-                janela: { xMin: -1, xMax: 6, yMin: -3, yMax: 7 },
+                janela: st.ferramenta === 'eq1' ? { xMin: centro - 6, xMax: centro + 6, yMin: -8, yMax: 8 } : { xMin: -1, xMax: 6, yMin: -3, yMax: 7 },
                 curvas: [{ rotulo: dados.expr, cor: '#22C55E', fn: fnPlot }],
                 marcadores: raizesPlot.map((r, i) => ({
                     x: r, y: 0, rotulo: `x${i + 1} = (${MathLabCalc.fmt(r)}, 0)`, cor: '#EF4444'
@@ -1480,6 +1717,14 @@ const MathLabApp = {
     /* ========================================================================
        MÓDULO 03 — FUNÇÕES (8 TIPOS + QUADRÁTICA DINÂMICA + EXPRESSÃO LIVRE)
        ======================================================================== */
+    /** Texto digitado → grafia de leitura: x^2 → x², 1x → x, - → −, * → ·. */
+    grafiaMatematica(texto) {
+        return String(texto ?? '')
+            .replace(/\^2(?![\d.])/g, '²').replace(/\^3(?![\d.])/g, '³')
+            .replace(/(^|[^\d.,])1x/g, '$1x').replace(/\*/g, '·')
+            .replace(/ - /g, ' − ').replace(/^-/, '−').replace(/\(-/g, '(−');
+    },
+
     escaparHTML(texto) {
         return String(texto ?? '').replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1760,12 +2005,12 @@ const MathLabApp = {
 
             <div class="verification-box">
                 <div class="section-header-line">
-                    <span class="section-heading" style="color:var(--green);">Verificação</span>
-                    <span class="verified-badge">✓ Verificado</span>
+                    <span class="section-heading" style="color:${dados.verificacao.aprovado ? 'var(--green)' : 'var(--text-secondary)'};">Verificação</span>
+                    ${dados.verificacao.aprovado ? '<span class="verified-badge">✓ Verificado</span>' : '<span class="result-status">Não verificado por segundo método</span>'}
                 </div>
                 ${dados.verificacao.linhas.map(l => `
                     <div class="verification-line">
-                        <span>✓</span> <span>${l}</span>
+                        <span>${dados.verificacao.aprovado ? '✓' : '•'}</span> <span>${l}</span>
                     </div>
                 `).join('')}
             </div>
@@ -2055,6 +2300,22 @@ const MathLabApp = {
 
         this.ativarPalcoCanvas(cen.grafico, 'Análise Gráfica de Limite e Continuidade', cen.rotulo);
 
+        // Conferência independente da extrapolação: f avaliada bem perto do ponto (a ± 10⁻⁶ ou ±10⁸).
+        const L = Number(String(cen.resBilateral).replace(/−/g, '-').replace(',', '.'));
+        const fnLimite = typeof cen.fn === 'function' ? cen.fn : MathLabCalc.compilarFuncao(String(cen.funcao).replace(/−/g, '-'));
+        const aLimite = Number.isFinite(cen.aNum) ? cen.aNum : Number(String(cen.ponto).replace(/−/g, '-').replace(',', '.'));
+        const pertoDoPonto = /∞/.test(String(cen.ponto)) ? [/^[−-]/.test(String(cen.ponto)) ? -1e8 : 1e8] : [aLimite - 1e-6, aLimite + 1e-6];
+        const amostrasPerto = pertoDoPonto.map(x => { try { return fnLimite(x); } catch { return NaN; } });
+        // "Não existe" também é conferido: os valores logo à esquerda e logo à direita se separam.
+        const [yE, yD] = amostrasPerto;
+        const lateraisSeparam = amostrasPerto.length === 2 && Number.isFinite(yE) && Number.isFinite(yD)
+            && Math.abs(yE - yD) > 0.01 * Math.max(1, Math.abs(yE), Math.abs(yD))
+            && !/oscila/i.test(String(cen.resBilateral) + String(cen.continuidade));
+        const limiteConferido = cen.existe
+            ? Number.isFinite(L) && amostrasPerto.every(y => Number.isFinite(y) && Math.abs(y - L) <= 1e-3 * Math.max(1, Math.abs(L)))
+            : lateraisSeparam;
+        this._verificacaoModulo = { modulo: 'limites', aprovado: limiteConferido };
+
         document.getElementById('right-panel-title').textContent = 'Análise e Continuidade';
         document.getElementById('right-panel-actions').innerHTML = '';
         document.getElementById('right-panel-body').innerHTML = `
@@ -2063,8 +2324,8 @@ const MathLabApp = {
                 <div class="state-banner-left">
                     <div class="state-icon-circle">!</div>
                     <div>
-                        <div class="state-banner-title">Limite inexistente</div>
-                        <div class="state-banner-desc">NÃO EXISTE: limite à esquerda −∞, à direita +∞.</div>
+                        <div class="state-banner-title">${/∞/.test(cen.resBilateral) && !/não existe/i.test(cen.resBilateral) ? 'Limite infinito' : 'Limite inexistente'}</div>
+                        <div class="state-banner-desc">${/∞/.test(cen.resBilateral) && !/não existe/i.test(cen.resBilateral) ? `O limite é ${cen.resBilateral}: não é um número real.` : `À esquerda: ${cen.resEsquerda}. À direita: ${cen.resDireita}.`}</div>
                     </div>
                 </div>
             </div>
@@ -2107,11 +2368,12 @@ const MathLabApp = {
             ${cen.existe ? `
             <div class="verification-box">
                 <div class="section-header-line">
-                    <span class="section-heading" style="color:var(--green);">Verificação de Existência</span>
-                    <span class="verified-badge">✓ Verificado</span>
+                    <span class="section-heading" style="color:${limiteConferido ? 'var(--green)' : 'var(--text-secondary)'};">Verificação de Existência</span>
+                    ${limiteConferido ? '<span class="verified-badge">✓ Verificado</span>' : '<span class="result-status">Não confirmado por segundo método</span>'}
                 </div>
-                <div class="verification-line"><span>✓</span> <span>lim(x→2⁻) f(x) = lim(x→2⁺) f(x) = 4</span></div>
-                <div class="verification-line"><span>•</span> <span>Buraco aberto em (2, 4) marcado no gráfico.</span></div>
+                <div class="verification-line"><span>✓</span> <span>${/∞/.test(String(cen.ponto)) ? `lim(x→${cen.ponto}) f(x) = ${cen.resBilateral}` : `lim(x→${cen.ponto}⁻) f(x) = lim(x→${cen.ponto}⁺) f(x) = ${cen.resBilateral}`}</span></div>
+                <div class="verification-line"><span>•</span> <span>Segundo método: f(${pertoDoPonto.map(x => MathLabCalc.fmtCompleto(x)).join(') e f(')}) ≈ ${amostrasPerto.map(y => MathLabCalc.fmtResultado(y, 6)).join(' e ')}</span></div>
+                ${/removível/i.test(cen.continuidade) ? `<div class="verification-line"><span>•</span> <span>Buraco aberto em (${cen.ponto}${MathLabCalc._sep(cen.ponto, cen.resBilateral)} ${cen.resBilateral}) marcado no gráfico.</span></div>` : ''}
             </div>
             ` : `
             <div class="interpretation-box">
@@ -2179,7 +2441,7 @@ const MathLabApp = {
                 <div class="display-result-row">
                     <span class="result-label">Em x = ${MathLabCalc.fmt(x0)}</span>
                     <div class="result-values">
-                        <span class="result-primary" style="font-size:19px;">f${st.ordem === 1 ? '′' : '″'}(${MathLabCalc.fmt(x0)}) ≈ ${MathLabCalc.fmt(valorDerivNoPonto, 4)}</span>
+                        <span class="result-primary" style="font-size:19px;">f${st.ordem === 1 ? '′' : '″'}(${MathLabCalc.fmt(x0)}) ${Number.isFinite(valorDerivNoPonto) ? '≈ ' + MathLabCalc.fmt(valorDerivNoPonto, 4) : 'não existe'}</span>
                     </div>
                 </div>
             </div>
@@ -2225,7 +2487,7 @@ const MathLabApp = {
             <div class="info-section" style="margin-top:auto;">
                 <span class="section-heading">Equação da Reta Tangente em x = ${MathLabCalc.fmt(x0)}</span>
                 <div style="font-family:var(--font-mono);font-size:12.5px;color:var(--primary);font-weight:600;">
-                    y − ${MathLabCalc.fmt(y0, 3)} = ${MathLabCalc.fmt(mTangente, 4)} · (x − ${MathLabCalc.fmt(x0)})
+                    ${Number.isFinite(y0) && Number.isFinite(mTangente) ? `y = ${MathLabCalc.fmt(y0, 3)} ${mTangente < 0 ? '−' : '+'} ${MathLabCalc.fmt(Math.abs(mTangente), 4)}·(${x0 === 0 ? 'x' : `x ${x0 < 0 ? '+' : '−'} ${MathLabCalc.fmt(Math.abs(x0))}`})` : 'Sem reta tangente: f não é derivável nesse ponto'}
                 </div>
             </div>
         `;
@@ -2243,7 +2505,7 @@ const MathLabApp = {
         });
 
         const curvas = [];
-        if (st.mostrarFuncao) curvas.push({ rotulo: 'f(x) = x³·sen(x)', cor: '#22C55E', fn: fnOrig });
+        if (st.mostrarFuncao) curvas.push({ rotulo: `f(x) = ${analise.expressaoLimpa}`, cor: '#22C55E', fn: fnOrig });
         if (st.mostrarDerivada) curvas.push({ rotulo: st.ordem === 1 ? 'f′(x)' : 'f″(x)', cor: '#EF4444', fn: fnDerivAtiva });
         if (st.mostrarTangente) curvas.push({ rotulo: `Tangente em x=${MathLabCalc.fmt(x0)}`, cor: '#3B82F6', tracejado: true, fn: fnTangente });
 
@@ -2262,7 +2524,7 @@ const MathLabApp = {
                                         <td>${MathLabCalc.fmt(px)}</td>
                                         <td>${MathLabCalc.fmt(fy, 4)}</td>
                                         <td style="color:var(--red);font-weight:700;">${MathLabCalc.fmt(dfy, 4)}</td>
-                                        <td>${Math.abs(dfy) < 1e-6 ? 'Ponto Crítico (Horizontal)' : dfy > 0 ? 'Crescente (f′ > 0)' : 'Decrescente (f′ < 0)'}</td>
+                                        <td>${!Number.isFinite(fy) ? 'Fora do domínio' : !Number.isFinite(dfy) ? 'Não derivável' : Math.abs(dfy) < 1e-6 ? 'Ponto crítico (tangente horizontal)' : dfy > 0 ? 'Crescente (f′ > 0)' : 'Decrescente (f′ < 0)'}</td>
                                     </tr>`;
                                 }).join('')}
                             </tbody>
@@ -2283,9 +2545,10 @@ const MathLabApp = {
 
         // Compara a regra algébrica com uma aproximação numérica independente.
         const h = st.ordem === 1 ? 1e-5 : 1e-3;
-        const referenciaSimbolica = st.ordem === 1 ? analise.dfSimbolica :
+        const referenciaSimbolica = st.ordem === 1 ? analise.dfSimbolica : analise.df2Simbolica ??
             (MathLabCalc.derivarElementar(analise.simb1) ? MathLabCalc.compilarFuncao(MathLabCalc.derivarElementar(analise.simb1)) : null);
-        const valorSimbolico = referenciaSimbolica ? referenciaSimbolica(x0) : NaN;
+        // Fora do domínio ou num bico, a fórmula algébrica não vale no ponto (ln x em −1, 1/x em 0).
+        const valorSimbolico = referenciaSimbolica && Number.isFinite(valorDerivNoPonto) ? referenciaSimbolica(x0) : NaN;
         const quocienteNewton = st.ordem === 1 ? (fnOrig(x0 + h) - fnOrig(x0 - h)) / (2 * h) :
             (fnOrig(x0 + h) - 2 * fnOrig(x0) + fnOrig(x0 - h)) / (h * h);
         const conferencia = MathLabCalc.verificarResultadoDuplo(valorSimbolico, quocienteNewton, 1e-3 * Math.max(1, Math.abs(valorSimbolico)));
@@ -2298,12 +2561,12 @@ const MathLabApp = {
             </div>
             <div class="info-section"><span class="section-heading">Resultado da derivação</span>
                 <p class="step-math">${this.escaparHTML(exprDeriv)}</p>
-                <p>Em x = ${MathLabCalc.fmt(x0)}: ${MathLabCalc.fmt(valorDerivNoPonto, 6)}</p>
+                <p>Em x = ${MathLabCalc.fmt(x0)}: ${Number.isFinite(valorDerivNoPonto) ? MathLabCalc.fmt(valorDerivNoPonto, 6) : 'a derivada não existe'}</p>
                 <p class="expression-help">A derivada informa a taxa instantânea de variação; o sinal indica crescimento ou decrescimento.</p>
             </div>
             <div class="verification-box"><span class="section-heading">Verificação</span>
                 ${conferencia.aprovado ? '<span class="verified-badge">✓ Verificado</span>' : '<span class="result-status">Não confirmado por segundo método</span>'}
-                <p>Regra algébrica: ${MathLabCalc.fmt(valorSimbolico, 6)}</p>
+                <p>Regra algébrica: ${Number.isFinite(valorSimbolico) ? MathLabCalc.fmt(valorSimbolico, 6) : Number.isFinite(fnOrig(x0)) ? 'não se aplica: f não é derivável nesse ponto' : 'não se aplica: x está fora do domínio'}</p>
                 <p>Diferenças finitas: ${MathLabCalc.fmt(quocienteNewton, 6)}</p>
                 <p>${conferencia.mensagem}</p>
             </div>`;
@@ -2362,8 +2625,24 @@ const MathLabApp = {
         };
         const sub = v => [...String(v)].map(c => ({'-':'₋','0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'})[c] || c).join('');
         const sup = v => notacao('^'+v);
-        const formula = definida ? `∫${sub(a)}${sup(b)} ${notacao(expr)} dx` : `∫ ${notacao(expr)} dx`;
-        const primitiva = F ? notacao(integral.primitiva.expressao) : 'Primitiva não obtida';
+        // Grafia de livro pela mesma árvore da derivada: x^(4/3)·3/4 → 3x^(4/3)/4, sem decimais longos.
+        const legivel = (texto, simplificar) => {
+            try {
+                const arvore = MathLabCalc._eqParse(MathLabCalc._separarNomes(String(texto).replace(/\bsqrt\b/g, '√')));
+                const final = simplificar ? MathLabCalc._dSimp(arvore) : arvore;
+                const g = MathLabCalc.compilarFuncao(texto);
+                for (const x of [0.37, 1.3, 2.9]) {
+                    const u = MathLabCalc._eqAvaliar(final, x), w = g(x);
+                    if (Number.isFinite(u) !== Number.isFinite(w) || (Number.isFinite(u) && Math.abs(u - w) > 1e-9 * Math.max(1, Math.abs(w)))) return notacao(texto);
+                }
+                return MathLabCalc._dImprimir(final);
+            } catch (e) { return notacao(texto); }
+        };
+        const limite = v => MathLabCalc._eqBonito(v) ?? compacto(v);
+        const limitesInteiros = Number.isInteger(a) && Number.isInteger(b) && Math.abs(a) < 1000 && Math.abs(b) < 1000;
+        const integrando = legivel(expr, false);
+        const formula = !definida ? `∫ ${integrando} dx` : limitesInteiros ? `∫${sub(a)}${sup(b)} ${integrando} dx` : `∫ ${integrando} dx, de ${limite(a)} a ${limite(b)}`;
+        const primitiva = F ? legivel(integral.primitiva.expressao, true) : 'Primitiva não obtida';
         const resultado = valido ? (definida ? `${formula} = ${fracao(integral.resultado)}` : `${formula} = ${primitiva} + C`) : 'Aguardando resultado válido';
         const minimoX = definida && limitesValidos ? Math.min(a,b,0) : -3;
         const maximoX = definida && limitesValidos ? Math.max(a,b,0) : 3;
@@ -2376,7 +2655,8 @@ const MathLabApp = {
             if(!definida && F) {const yF=F(x);if(Number.isFinite(yF))ys.push(yF);}
         }
         const yMin=Math.min(...ys), yMax=Math.max(...ys), margemY=Math.max(.2,(yMax-yMin)*.1);
-        const janela={xMin:minimoX-margemX,xMax:maximoX+margemX,yMin:yMin-margemY,yMax:yMax+margemY};
+        // Margem inferior maior: a barra de zoom ocupa o canto inferior e cobriria o eixo x.
+        const janela={xMin:minimoX-margemX,xMax:maximoX+margemX,yMin:yMin-Math.max(.2,(yMax-yMin)*.16),yMax:yMax+margemY};
         const medio = n => {
             const h=(b-a)/n;let soma=0;
             for(let i=0;i<n;i++) soma+=fn(a+(i+.5)*h);
@@ -2394,10 +2674,11 @@ const MathLabApp = {
             const x=(definida?a:0)+((definida?b:1)-(definida?a:0))*(i+.37)/9;
             const h=1e-5*Math.max(1,Math.abs(x));
             const derivada=(F(x+h)-F(x-h))/(2*h);
-            derivadaConfere=Number.isFinite(derivada) && Math.abs(derivada-fn(x))<=1e-6;
+            derivadaConfere=Number.isFinite(derivada) && Math.abs(derivada-fn(x))<=1e-6*Math.max(1,Math.abs(fn(x)));
         }
-        const verificado=valido && derivadaConfere && Math.abs(integral.simpson-integral.resultado)<=1e-6;
-        const aviso = !expr ? 'Digite uma função válida' : !limitesValidos ? 'Preencha os limites a e b com expressões válidas.' : !valido ? integral.mensagem : a>b && definida ? 'a > b: limites invertidos. O valor da integral troca de sinal; a área geométrica permanece positiva.' : '';
+        // Simpson converge devagar com derivada infinita na borda (√x em 0): tolerância relativa 10⁻⁴.
+        const verificado=valido && derivadaConfere && Math.abs(integral.simpson-integral.resultado)<=1e-4*Math.max(1,Math.abs(integral.resultado));
+        const aviso = !expr ? 'Digite uma função válida' : !limitesValidos ? 'Preencha os limites a e b com expressões válidas.' : !valido ? (definida ? integral.mensagem : 'Primitiva não obtida pelas regras elementares do aplicativo. Use a integral definida para obter o valor numérico.') : a>b && definida ? 'a > b: limites invertidos. O valor da integral troca de sinal; a área geométrica permanece positiva.' : '';
         return st.dados={expr,a,b,fn,F,definida,integral,valido,numero,compacto,formula,primitiva,resultado,janela,medio,areaGeometrica,positiva,negativa,verificado,aviso};
     },
 
@@ -2428,7 +2709,6 @@ const MathLabApp = {
         const curvas=d.valido?[{rotulo:`f(x) = ${d.expr}`,cor:'#22C55E',espessura:3,fn:d.fn}]:[];
         if(d.valido&&!d.definida&&d.F)curvas.push({rotulo:`F(x) = ${d.primitiva} (C = 0)`,cor:'#EF4444',fn:d.F});
         const grafico={janela:d.janela,ajusteIntegral:true,curvas,
-            badgesParametros:st.integrandoLivre?[]:[{rotulo:`c = ${st.slots.coef}`,cor:'#22C55E'},{rotulo:`n = ${st.slots.n}`,cor:'#A855F7'}],
             mensagemVazia:d.valido?'':(!d.expr?'Digite uma função válida':d.aviso),
             areaSombreada:d.valido&&d.definida?{a:d.a,b:d.b,fn:d.fn,rotulo:`Área = ${d.compacto(d.integral.resultado)}`} : null,
             riemann:{mostrar:d.valido&&d.definida&&st.mostrarRiemann,a:d.a,b:d.b,n:st.nRiemann,fn:d.fn},
@@ -2436,9 +2716,11 @@ const MathLabApp = {
                 {tipo:'vertical',valor:d.a,rotulo:`a = ${d.compacto(d.a)}`,cor:'#3B82F6'},
                 {tipo:'vertical',valor:d.b,rotulo:`b = ${d.compacto(d.b)}`,cor:'#F59E0B'}]:[],
             marcadores:d.valido&&d.definida?[{x:d.a,y:d.fn(d.a),rotulo:'a',cor:'#3B82F6'},{x:d.b,y:d.fn(d.b),rotulo:'b',cor:'#F59E0B'}]:[]};
-        const passos=`<h3>Resolução</h3><p>Regra da ${esc(d.integral.primitiva?.regra||'integração numérica')}</p><p class="step-math">F(x) = ${esc(d.primitiva)}</p>${d.definida?`<p class="step-math">F(${d.compacto(d.b)}) − F(${d.compacto(d.a)}) = ${d.compacto(d.integral.resultado)}</p>`:'<p>Família de primitivas: F(x) + C.</p>'}`;
+        const passos=d.integral.primitiva
+            ? `<h3>Resolução</h3><p>Regra: ${esc(d.integral.primitiva.regra)}</p><p class="step-math">F(x) = ${esc(d.primitiva)}</p>${d.definida?`<p class="step-math">F(${d.compacto(d.b)}) − F(${d.compacto(d.a)}) = ${d.compacto(d.integral.resultado)}</p><p>Teorema Fundamental do Cálculo: f é contínua em [${d.compacto(Math.min(d.a,d.b))}, ${d.compacto(Math.max(d.a,d.b))}] e F′ = f.</p>`:'<p>Família de primitivas: F(x) + C.</p>'}`
+            : `<h3>Resolução</h3><p>Primitiva não obtida pelas regras elementares do aplicativo.</p>${d.definida&&d.valido?`<p class="step-math">Valor por Simpson (n = 400), conferido pelo ponto médio: ${d.compacto(d.integral.resultado)}</p>`:''}`;
         const metodos=`<h3>Métodos</h3>${d.definida&&d.valido?`<table class="integral-methods"><thead><tr><th>Método</th><th>Valor</th><th>Erro absoluto</th></tr></thead><tbody>${[4,10,100].map(n=>`<tr><td>Ponto médio, n = ${n}</td><td>${d.numero(d.medio(n))}</td><td>${d.numero(Math.abs(d.medio(n)-d.integral.resultado))}</td></tr>`).join('')}<tr><td>Simpson (400)</td><td>${d.numero(d.integral.simpson)}</td><td>${d.numero(Math.abs(d.integral.simpson-d.integral.resultado))}</td></tr></tbody></table><label for="metodos-n">Retângulos: n = ${st.nRiemann}</label><input id="metodos-n" type="range" min="2" max="100" value="${st.nRiemann}">`:'<p>Selecione uma integral definida válida.</p>'}`;
-        const verificacao=`<h3>Verificação</h3><p class="${d.verificado?'verified-badge':'result-status'}">${d.verificado?'✓ Verificado':'Aviso: verificação não confirmada'}</p><p>F′(x) = f(x) e Simpson concordam com o valor exato com tolerância 10⁻⁶.</p>`;
+        const verificacao=`<h3>Verificação</h3><p class="${d.verificado?'verified-badge':'result-status'}">${d.verificado?'✓ Verificado':'Aviso: verificação não confirmada'}</p><p>${d.verificado?'A derivada da primitiva reproduz f(x) e a regra de Simpson concorda com F(b) − F(a) (tolerância relativa 10⁻⁴).':'A conferência exige primitiva com F′ = f e concordância de Simpson com F(b) − F(a); um dos dois não foi obtido.'}</p>`;
         this.ativarPalcoCanvas(grafico,'Área sob a curva',d.valido?d.resultado:'Entrada inválida');
         // Em Métodos, o controle e a tabela ficam junto ao gráfico interativo.
         const wrapper=document.getElementById('canvas-stage-wrapper');
@@ -2460,6 +2742,12 @@ const MathLabApp = {
     /* ========================================================================
        MÓDULO 07 — GEOMETRIA (PLANA E ESPACIAL)
        ======================================================================== */
+    // Mantém o valor digitado (0, −2, 2,5); a validação fica no motor, que explica o erro.
+    lerMedidaGeometria(texto) {
+        const limpo = String(texto ?? '').trim().replace(',', '.');
+        return limpo === '' ? '' : Number(limpo);
+    },
+
     renderModuloGeometria() {
         const st = this.state.geometria;
         const calc = MathLabCalc.calcularGeometria(st.figura, st.params, st.unidade);
@@ -2560,12 +2848,19 @@ const MathLabApp = {
             this.renderModuloGeometria();
         });
 
-        this.ativarPalcoCustom(
+        if (calc.invalido && !this.entradaIncompleta('geometria')) {
+            const aviso = `<div class="state-banner error"><div class="state-banner-title">Medida inválida</div><div class="state-banner-desc">${this.escaparHTML(calc.mensagemErro)}</div></div>`;
+            this.ativarPalcoCustom(aviso, `Representação Geométrica — ${calc.nome}`, '');
+            document.getElementById('right-panel-title').textContent = 'Fórmulas e Passo a Passo';
+            document.getElementById('right-panel-actions').innerHTML = '';
+            document.getElementById('right-panel-body').innerHTML = aviso;
+        } else this.ativarPalcoCustom(
             MathLabVisuals.gerarSvgGeometria(st.figura, st.params, st.unidade),
             `Representação Geométrica — ${calc.nome}`,
             calc.expressao
         );
 
+        if (!calc.invalido) {
         document.getElementById('right-panel-title').textContent = 'Fórmulas e Passo a Passo';
         document.getElementById('right-panel-actions').innerHTML = '';
         document.getElementById('right-panel-body').innerHTML = `
@@ -2601,6 +2896,7 @@ const MathLabApp = {
                 <div class="verification-line"><span>✓</span> <span>${calc.verificacao}</span></div>
             </div>
         `;
+        }
 
         // Eventos da Geometria
         document.getElementById('geo-shape-select')?.addEventListener('change', (e) => {
@@ -2617,11 +2913,11 @@ const MathLabApp = {
             const rng = document.getElementById(`geo-rng-${c.id}`);
             const inp = document.getElementById(`geo-inp-${c.id}`);
             rng?.addEventListener('input', (e) => {
-                st.params[c.id] = parseFloat(e.target.value) || 1;
+                st.params[c.id] = this.lerMedidaGeometria(e.target.value);
                 this.renderModuloGeometria();
             });
             inp?.addEventListener('input', (e) => {
-                st.params[c.id] = Math.max(0.1, parseFloat(e.target.value) || 1);
+                st.params[c.id] = this.lerMedidaGeometria(e.target.value);
                 this.renderModuloGeometria();
             });
         });
@@ -2688,7 +2984,7 @@ const MathLabApp = {
             }
         }
         const imagem = constante ? `{${n(fn(0))}}` : st.funcao === 'tg' ? 'ℝ' : `[${n(D-Math.abs(A))}, ${n(D+Math.abs(A))}]`;
-        const dominio = st.funcao !== 'tg' ? 'ℝ' : B===1 && C===0 ? 'ℝ − {π/2 + kπ, k ∈ ℤ}' : B === 0 ? (Math.abs(Math.cos(C)) < 1e-12 ? '∅' : 'ℝ') : `ℝ − {(${n(Math.PI/2)} + kπ − (${n(C)}))/(${n(B)}), k ∈ ℤ}`;
+        const dominio = st.funcao !== 'tg' ? 'ℝ' : B===1 && C===0 ? 'ℝ − {π/2 + kπ, k ∈ ℤ}' : B === 0 ? (Math.abs(Math.cos(C)) < 1e-12 ? '∅' : 'ℝ') : (() => { const x0 = (Math.PI/2 - C)/B, T = Math.PI/Math.abs(B), bon = v => MathLabCalc._eqBonito(v) ?? n(v), Tb = MathLabCalc._eqBonito(T); const kT = Tb && Tb.includes('π') ? Tb.replace('π', 'kπ') : `k·${n(T)}`; return `ℝ − {${Math.abs(x0) < 1e-12 ? '' : bon(x0) + ' + '}${kT}, k ∈ ℤ}`; })();
         const t = st.anguloGraus * Math.PI / 180, sen = Math.sin(t), cos = Math.cos(t);
         const tangente = Math.abs(cos) < 1e-12 ? null : sen/cos;
         const verificado = valido && Math.abs(sen*sen+cos*cos-1) < 1e-12 && (tangente === null || Math.abs(Math.tan(t)-tangente) < 1e-10);
@@ -2813,8 +3109,8 @@ const MathLabApp = {
         const normal=((st.anguloGraus%360)+360)%360;
         const eixo=Math.abs(normal/90-Math.round(normal/90))<1e-10;
         const quadrante=eixo?'Sobre um eixo':`${Math.floor(normal/90)+1}º quadrante`;
-        const sinal=v=>Math.abs(v)<1e-12?'zero':v>0?'positivo':'negativo';
-        return `<h3 class="section-heading">Ângulo no ciclo · ${st.unidadeAngulo==='rad'?'RAD':'GRAUS'}</h3><p>θ = ${n(st.anguloGraus)}° = ${n(st.anguloGraus*Math.PI/180)} rad</p><p>Ponto (${e(d.cos)}; ${e(d.sen)})<br>≈ (${n(d.cos)}; ${n(d.sen)})</p><p>sen θ = ${e(d.sen)} ≈ ${n(d.sen)}<br>cos θ = ${e(d.cos)} ≈ ${n(d.cos)}<br>tg θ = ${d.tangente===null?'Indefinida':e(d.tangente)+' ≈ '+n(d.tangente)}</p><p>${quadrante}<br>Seno ${sinal(d.sen)}; cosseno ${sinal(d.cos)}; tangente ${d.tangente===null?'indefinida':sinal(d.tangente)}.</p>`;
+        const sinal=(v,g='o')=>Math.abs(v)<1e-12?(g==='a'?'nula':'nulo'):v>0?'positiv'+g:'negativ'+g;
+        return `<h3 class="section-heading">Ângulo no ciclo · ${st.unidadeAngulo==='rad'?'RAD':'GRAUS'}</h3><p>θ = ${n(st.anguloGraus)}° = ${n(st.anguloGraus*Math.PI/180)} rad</p><p>Ponto (${e(d.cos)}; ${e(d.sen)})<br>≈ (${n(d.cos)}; ${n(d.sen)})</p><p>sen θ = ${e(d.sen)} ≈ ${n(d.sen)}<br>cos θ = ${e(d.cos)} ≈ ${n(d.cos)}<br>tg θ = ${d.tangente===null?'Indefinida':e(d.tangente)+' ≈ '+n(d.tangente)}</p><p>${quadrante}<br>Seno ${sinal(d.sen)}; cosseno ${sinal(d.cos)}; tangente ${d.tangente===null?'indefinida':sinal(d.tangente,'a')}.</p>`;
     },
 
     gerarTabelaTrigonometrica() {
@@ -2857,21 +3153,11 @@ const MathLabApp = {
 
         if (st.abaPrincipal === 'vetores') {
             const { u, v } = st;
-            const soma = { x: u.x + v.x, y: u.y + v.y };
-            const sub = { x: u.x - v.x, y: u.y - v.y };
-            const escalar = u.x * v.x + u.y * v.y;
-            const modU = Math.sqrt(u.x * u.x + u.y * u.y);
-            const modV = Math.sqrt(v.x * v.x + v.y * v.y);
-            const cosTheta = (modU * modV) > 0 ? Math.max(-1, Math.min(1, escalar / (modU * modV))) : 0;
-            const angulo = (Math.acos(cosTheta) * 180) / Math.PI;
-
-            const mapaRes = {
-                soma: `u + v = (${soma.x}, ${soma.y})`,
-                subtracao: `u − v = (${sub.x}, ${sub.y})`,
-                escalar: `u · v = ${escalar}`,
-                modulo: `|u| = ${MathLabCalc.fmt(modU, 2)}  •  |v| = ${MathLabCalc.fmt(modV, 2)}`,
-                angulo: `θ ≈ ${MathLabCalc.fmt(angulo, 2)}°`
-            };
+            // Cálculo e formatação no motor: sem resíduo de ponto flutuante e com θ indefinido para vetor nulo.
+            const vet = MathLabCalc.calcularVetores(u, v);
+            const { soma, sub, escalar, modU, modV } = vet;
+            const mapaRes = vet.textos;
+            const f = MathLabCalc.fmtCompleto.bind(MathLabCalc);
 
             document.getElementById('left-panel-body').innerHTML = `
                 <div class="segmented-control full-width">
@@ -2925,64 +3211,37 @@ const MathLabApp = {
                 <div class="info-section">
                     <span class="section-heading">Resultados Completos</span>
                     <div class="props-list">
-                        <div class="prop-item"><span class="prop-key">Soma (u + v)</span><span class="prop-val" style="color:var(--amber);">(${soma.x}, ${soma.y})</span></div>
-                        <div class="prop-item"><span class="prop-key">Subtração (u − v)</span><span class="prop-val">(${sub.x}, ${sub.y})</span></div>
-                        <div class="prop-item"><span class="prop-key">Produto Escalar (u · v)</span><span class="prop-val">${escalar}</span></div>
-                        <div class="prop-item"><span class="prop-key">Módulo |u|</span><span class="prop-val" style="color:var(--green);">√(${u.x * u.x}+${u.y * u.y}) = ${MathLabCalc.fmt(modU, 2)}</span></div>
-                        <div class="prop-item"><span class="prop-key">Módulo |v|</span><span class="prop-val" style="color:var(--primary);">√(${v.x * v.x}+${v.y * v.y}) = ${MathLabCalc.fmt(modV, 2)}</span></div>
-                        <div class="prop-item"><span class="prop-key">Ângulo θ entre u e v</span><span class="prop-val">${MathLabCalc.fmt(angulo, 2)}°</span></div>
+                        <div class="prop-item"><span class="prop-key">Soma (u + v)</span><span class="prop-val" style="color:var(--amber);">(${f(soma.x)}, ${f(soma.y)})</span></div>
+                        <div class="prop-item"><span class="prop-key">Subtração (u − v)</span><span class="prop-val">(${f(sub.x)}, ${f(sub.y)})</span></div>
+                        <div class="prop-item"><span class="prop-key">Produto Escalar (u · v)</span><span class="prop-val">${f(escalar)}</span></div>
+                        <div class="prop-item"><span class="prop-key">Módulo |u|</span><span class="prop-val" style="color:var(--green);">√(${f(u.x * u.x)}+${f(u.y * u.y)}) = ${MathLabCalc.fmt(modU, 2)}</span></div>
+                        <div class="prop-item"><span class="prop-key">Módulo |v|</span><span class="prop-val" style="color:var(--primary);">√(${f(v.x * v.x)}+${f(v.y * v.y)}) = ${MathLabCalc.fmt(modV, 2)}</span></div>
+                        <div class="prop-item"><span class="prop-key">Ângulo θ entre u e v</span><span class="prop-val">${mapaRes.angulo.replace(/^θ:? ?[=≈]? ?/, '')}</span></div>
                     </div>
                 </div>
                 <div class="steps-list">
                     <div class="step-card">
                         <span class="step-title">Passo 1 — Operação coordenada a coordenada</span>
-                        <span class="step-math">u + v = (${u.x} + (${v.x}), ${u.y} + (${v.y})) = (${soma.x}, ${soma.y})</span>
+                        <span class="step-math">u + v = (${f(u.x)} + (${f(v.x)}), ${f(u.y)} + (${f(v.y)})) = (${f(soma.x)}, ${f(soma.y)})</span>
                     </div>
                     <div class="step-card">
                         <span class="step-title">Passo 2 — Produto Escalar</span>
-                        <span class="step-math">u · v = (${u.x})·(${v.x}) + (${u.y})·(${v.y}) = ${u.x * v.x} + (${u.y * v.y}) = ${escalar}</span>
+                        <span class="step-math">u · v = (${f(u.x)})·(${f(v.x)}) + (${f(u.y)})·(${f(v.y)}) = ${f(u.x * v.x)} + (${f(u.y * v.y)}) = ${f(escalar)}</span>
                     </div>
                 </div>
             `;
         } else {
-            // Aba Matrizes (fiel à tela 09 da imagem de referência!)
-            const A = st.matrizA;
-            const B = st.matrizB;
-            const detA = A[0][0] * A[1][1] - A[0][1] * A[1][0];
-
-            let C = [[0, 0], [0, 0]];
-            let passosMat = [];
-
-            if (st.operacaoMatriz === 'multiplicacao') {
-                C = [
-                    [A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
-                    [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]
-                ];
-                passosMat = [
-                    { titulo: 'Linha 1 × Colunas de B', math: `c₁₁ = ${A[0][0]}·${B[0][0]} + ${A[0][1]}·${B[1][0]} = ${C[0][0]}   |   c₁₂ = ${A[0][0]}·${B[0][1]} + ${A[0][1]}·${B[1][1]} = ${C[0][1]}` },
-                    { titulo: 'Linha 2 × Colunas de B', math: `c₂₁ = ${A[1][0]}·${B[0][0]} + ${A[1][1]}·${B[1][0]} = ${C[1][0]}   |   c₂₂ = ${A[1][0]}·${B[0][1]} + ${A[1][1]}·${B[1][1]} = ${C[1][1]}` }
-                ];
-            } else if (st.operacaoMatriz === 'soma') {
-                C = [[A[0][0] + B[0][0], A[0][1] + B[0][1]], [A[1][0] + B[1][0], A[1][1] + B[1][1]]];
-                passosMat = [{ titulo: 'Soma elemento a elemento (aᵢⱼ + bᵢⱼ)', math: `[${C[0][0]}, ${C[0][1]} ; ${C[1][0]}, ${C[1][1]}]` }];
-            } else if (st.operacaoMatriz === 'subtracao') {
-                C = [[A[0][0] - B[0][0], A[0][1] - B[0][1]], [A[1][0] - B[1][0], A[1][1] - B[1][1]]];
-                passosMat = [{ titulo: 'Subtração elemento a elemento (aᵢⱼ − bᵢⱼ)', math: `[${C[0][0]}, ${C[0][1]} ; ${C[1][0]}, ${C[1][1]}]` }];
-            } else if (st.operacaoMatriz === 'transposta') {
-                C = [[A[0][0], A[1][0]], [A[0][1], A[1][1]]];
-                passosMat = [{ titulo: 'Permutar linhas por colunas de A (Aᵀ)', math: `[${C[0][0]}, ${C[0][1]} ; ${C[1][0]}, ${C[1][1]}]` }];
-            } else if (st.operacaoMatriz === 'inversa') {
-                if (Math.abs(detA) > 1e-9) {
-                    C = [
-                        [MathLabCalc.fmt(A[1][1] / detA, 2), MathLabCalc.fmt(-A[0][1] / detA, 2)],
-                        [MathLabCalc.fmt(-A[1][0] / detA, 2), MathLabCalc.fmt(A[0][0] / detA, 2)]
-                    ];
-                }
-                passosMat = [{ titulo: `Inversa A⁻¹ = (1/det(A)) · adj(A), com det(A) = ${detA}`, math: detA !== 0 ? 'Matriz invertível (det ≠ 0)' : 'Matriz singular (não admite inversa)' }];
-            } else {
-                C = [[detA, '—'], ['—', '—']];
-                passosMat = [{ titulo: 'Determinante 2×2 (Diagonal principal − secundária)', math: `det(A) = (${A[0][0]}·${A[1][1]}) − (${A[0][1]}·${A[1][0]}) = ${detA}` }];
-            }
+            // Aba Matrizes: 2×2 ou 3×3, conforme o botão da grade. O cálculo fica no motor.
+            const n = st.dimMatriz || 2;
+            const usaB = !['determinante', 'transposta', 'inversa'].includes(st.operacaoMatriz);
+            const completa = !this.entradaIncompleta('vetores');
+            const mat = MathLabCalc.calcularMatriz(st.operacaoMatriz, st.matrizA, st.matrizB, n);
+            const colunas = `grid-template-columns:repeat(${n},1fr);`;
+            const celulasEditaveis = (nome, M) => Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) =>
+                `<input type="number" class="matrix-cell-input" data-mat="${nome}" data-r="${r}" data-c="${c}" aria-label="${nome} linha ${r + 1} coluna ${c + 1}" value="${M[r]?.[c] ?? ''}">`).join('')).join('');
+            const resultado = !completa ? '<div class="matrix-cell-static" style="grid-column:1/-1;">—</div>'
+                : mat.textos ? mat.textos.flat().map(t => `<div class="matrix-cell-static">${t}</div>`).join('')
+                : `<div class="matrix-cell-static" style="grid-column:1/-1;">${st.operacaoMatriz === 'determinante' ? mat.textoDet : 'Singular'}</div>`;
 
             document.getElementById('left-panel-body').innerHTML = `
                 <div class="segmented-control full-width">
@@ -2994,7 +3253,7 @@ const MathLabApp = {
                     <div class="field-label">
                         <label for="mat-op-sel">Operação Matricial</label>
                         <button type="button" class="mini-icon-btn" id="btn-mat-toggle-dim" style="width:auto;padding:0 8px;font-size:11px;" title="Aumentar ou reduzir linhas e colunas da grade">
-                            ${(st.dimMatriz || 2) === 2 ? '+ Aumentar para 3×3' : '− Reduzir para 2×2'}
+                            ${n === 2 ? '+ Aumentar para 3×3' : '− Reduzir para 2×2'}
                         </button>
                     </div>
                     <select id="mat-op-sel" class="field-select">
@@ -3010,13 +3269,9 @@ const MathLabApp = {
                 <div class="info-section">
                     <span class="section-heading">Resultado da Operação</span>
                     <div class="matrix-brackets" style="align-self:center;margin:6px 0;">
-                        <div class="matrix-grid" style="grid-template-columns:1fr 1fr;">
-                            <div class="matrix-cell-static">${C[0][0]}</div>
-                            <div class="matrix-cell-static">${C[0][1]}</div>
-                            <div class="matrix-cell-static">${C[1][0]}</div>
-                            <div class="matrix-cell-static">${C[1][1]}</div>
-                        </div>
+                        <div class="matrix-grid" style="${colunas}">${resultado}</div>
                     </div>
+                    <span class="result-primary" hidden>${completa ? this.escaparHTML(mat.resumo) : ''}</span>
                 </div>
             `;
 
@@ -3025,63 +3280,38 @@ const MathLabApp = {
                     <div class="matrices-pair-row">
                         <div class="matrix-bracket-box">
                             <span class="matrix-label-title">Matriz A (Editável)</span>
-                            <div class="matrix-brackets">
-                                <div class="matrix-grid" style="grid-template-columns:1fr 1fr;">
-                                    <input type="number" class="matrix-cell-input" data-mat="A" data-r="0" data-c="0" value="${A[0][0]}">
-                                    <input type="number" class="matrix-cell-input" data-mat="A" data-r="0" data-c="1" value="${A[0][1]}">
-                                    <input type="number" class="matrix-cell-input" data-mat="A" data-r="1" data-c="0" value="${A[1][0]}">
-                                    <input type="number" class="matrix-cell-input" data-mat="A" data-r="1" data-c="1" value="${A[1][1]}">
-                                </div>
-                            </div>
+                            <div class="matrix-brackets"><div class="matrix-grid" style="${colunas}">${celulasEditaveis('A', st.matrizA)}</div></div>
                         </div>
-
-                        <div class="matrix-bracket-box">
+                        ${usaB ? `<div class="matrix-bracket-box">
                             <span class="matrix-label-title">Matriz B (Editável)</span>
-                            <div class="matrix-brackets">
-                                <div class="matrix-grid" style="grid-template-columns:1fr 1fr;">
-                                    <input type="number" class="matrix-cell-input" data-mat="B" data-r="0" data-c="0" value="${B[0][0]}">
-                                    <input type="number" class="matrix-cell-input" data-mat="B" data-r="0" data-c="1" value="${B[0][1]}">
-                                    <input type="number" class="matrix-cell-input" data-mat="B" data-r="1" data-c="0" value="${B[1][0]}">
-                                    <input type="number" class="matrix-cell-input" data-mat="B" data-r="1" data-c="1" value="${B[1][1]}">
-                                </div>
-                            </div>
-                        </div>
-
+                            <div class="matrix-brackets"><div class="matrix-grid" style="${colunas}">${celulasEditaveis('B', st.matrizB)}</div></div>
+                        </div>` : ''}
                         <div class="matrix-bracket-box">
                             <span class="matrix-label-title" style="color:var(--green);">Resultado</span>
-                            <div class="matrix-brackets">
-                                <div class="matrix-grid" style="grid-template-columns:1fr 1fr;">
-                                    <div class="matrix-cell-static">${C[0][0]}</div>
-                                    <div class="matrix-cell-static">${C[0][1]}</div>
-                                    <div class="matrix-cell-static">${C[1][0]}</div>
-                                    <div class="matrix-cell-static">${C[1][1]}</div>
-                                </div>
-                            </div>
+                            <div class="matrix-brackets"><div class="matrix-grid" style="${colunas}">${resultado}</div></div>
                         </div>
                     </div>
-
-                    <div class="info-section" style="max-width:520px;margin:0 auto;width:100%;">
-                        <span class="section-heading">Cálculo explícito de A · B</span>
+                    ${completa ? `<div class="info-section" style="max-width:640px;margin:0 auto;width:100%;">
+                        <span class="section-heading">Cálculo explícito</span>
                         <div style="font-family:var(--font-mono);font-size:13px;line-height:1.7;color:var(--text-main);">
-                            [ ${A[0][0]}·${B[0][0]} + ${A[0][1]}·${B[1][0]} &nbsp;&nbsp; ${A[0][0]}·${B[0][1]} + ${A[0][1]}·${B[1][1]} ] &nbsp;=&nbsp; [ <strong style="color:var(--green);">${A[0][0]*B[0][0]+A[0][1]*B[1][0]} &nbsp; ${A[0][0]*B[0][1]+A[0][1]*B[1][1]}</strong> ]<br>
-                            [ ${A[1][0]}·${B[0][0]} + ${A[1][1]}·${B[1][0]} &nbsp;&nbsp; ${A[1][0]}·${B[0][1]} + ${A[1][1]}·${B[1][1]} ] &nbsp;=&nbsp; [ <strong style="color:var(--green);">${A[1][0]*B[0][0]+A[1][1]*B[1][0]} &nbsp; ${A[1][0]*B[0][1]+A[1][1]*B[1][1]}</strong> ]
+                            ${mat.passos.map(p => `<div><strong>${p.titulo}:</strong> ${p.math}</div>`).join('')}
                         </div>
-                    </div>
+                    </div>` : ''}
                 </div>
-            `, 'Editor Visual de Matrizes 2×2', 'Altere qualquer célula para recalcular');
+            `, `Editor Visual de Matrizes ${n}×${n}`, 'Altere qualquer célula para recalcular');
 
             document.getElementById('right-panel-title').textContent = 'Passos e Propriedades';
             document.getElementById('right-panel-body').innerHTML = `
                 <div class="info-section">
-                    <span class="section-heading">Propriedades de A e B</span>
+                    <span class="section-heading">Propriedades de A</span>
                     <div class="props-list">
-                        <div class="prop-item"><span class="prop-key">Determinante det(A)</span><span class="prop-val">${detA}</span></div>
-                        <div class="prop-item"><span class="prop-key">Traço tr(A)</span><span class="prop-val">${A[0][0] + A[1][1]}</span></div>
-                        <div class="prop-item"><span class="prop-key">Invertibilidade de A</span><span class="prop-val" style="color:${detA !== 0 ? 'var(--green)' : 'var(--red)'};">${detA !== 0 ? 'Invertível (det ≠ 0)' : 'Singular'}</span></div>
+                        <div class="prop-item"><span class="prop-key">Determinante det(A)</span><span class="prop-val">${mat.textoDet}</span></div>
+                        <div class="prop-item"><span class="prop-key">Traço tr(A)</span><span class="prop-val">${MathLabCalc.fmtCompleto(mat.traco)}</span></div>
+                        <div class="prop-item"><span class="prop-key">Invertibilidade de A</span><span class="prop-val" style="color:${mat.invertivel ? 'var(--green)' : 'var(--red)'};">${mat.invertivel ? 'Invertível (det ≠ 0)' : 'Singular (det ≈ 0)'}</span></div>
                     </div>
                 </div>
                 <div class="steps-list">
-                    ${passosMat.map(p => `
+                    ${mat.passos.map(p => `
                         <div class="step-card">
                             <span class="step-title">${p.titulo}</span>
                             <span class="step-math">${p.math}</span>
@@ -3106,7 +3336,7 @@ const MathLabApp = {
 
         ['ux', 'uy', 'vx', 'vy'].forEach(id => {
             document.getElementById(`vec-${id}`)?.addEventListener('input', (e) => {
-                const val = parseFloat(e.target.value) || 0;
+                const val = e.target.value === '' ? '' : Number(e.target.value);
                 if (id === 'ux') st.u.x = val;
                 if (id === 'uy') st.u.y = val;
                 if (id === 'vx') st.v.x = val;
@@ -3136,7 +3366,7 @@ const MathLabApp = {
                 const m = inp.dataset.mat === 'A' ? st.matrizA : st.matrizB;
                 const r = Number(inp.dataset.r);
                 const c = Number(inp.dataset.c);
-                m[r][c] = parseFloat(e.target.value) || 0;
+                m[r][c] = e.target.value === '' ? '' : Number(e.target.value);
                 this.renderModuloVetoresMatrizes();
             });
         });
@@ -3157,7 +3387,7 @@ const MathLabApp = {
         leftBody.innerHTML = `
             <div class="control-group">
                 <div class="field-label">
-                    <label for="stat-data-input">Conjunto de Dados (separados por vírgula)</label>
+                    <label for="stat-data-input">Conjunto de Dados (separados por vírgula; para decimais com vírgula, use ponto e vírgula: 1,5; 2,5)</label>
                 </div>
                 <textarea id="stat-data-input" class="field-textarea" placeholder="Ex: 4, 6, 6, 8, 10, 12">${st.dadosTexto}</textarea>
             </div>
@@ -3171,11 +3401,11 @@ const MathLabApp = {
             <div class="info-section" style="margin-top:auto;">
                 <span class="section-heading">Medidas Principais</span>
                 <div class="props-list">
-                    <div class="prop-item"><span class="prop-key">Média Aritmética (x̄)</span><span class="prop-val" style="color:var(--green);">${MathLabCalc.fmt(est.media, 2)}</span></div>
-                    <div class="prop-item"><span class="prop-key">Mediana (Md)</span><span class="prop-val">${MathLabCalc.fmt(est.mediana, 2)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Média Aritmética (x̄)</span><span class="prop-val" style="color:var(--green);">${MathLabCalc.fmt(est.media, 4)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Mediana (Md)</span><span class="prop-val">${MathLabCalc.fmt(est.mediana, 4)}</span></div>
                     <div class="prop-item"><span class="prop-key">Moda (Mo)</span><span class="prop-val" style="color:var(--primary);">${est.moda}</span></div>
-                    <div class="prop-item"><span class="prop-key">Variância (${st.tipoVariancia})</span><span class="prop-val">${MathLabCalc.fmt(est.variancia, 2)}</span></div>
-                    <div class="prop-item"><span class="prop-key">Desvio Padrão (${st.tipoVariancia === 'populacional' ? 'σ' : 's'})</span><span class="prop-val" style="color:var(--amber);">${MathLabCalc.fmt(est.desvioPadrao, 2)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Variância (${st.tipoVariancia})</span><span class="prop-val">${MathLabCalc.fmt(est.variancia, 4)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Desvio Padrão (${st.tipoVariancia === 'populacional' ? 'σ' : 's'})</span><span class="prop-val" style="color:var(--amber);">${MathLabCalc.fmt(est.desvioPadrao, 4)}</span></div>
                 </div>
             </div>
             ` : ''}
@@ -3192,7 +3422,7 @@ const MathLabApp = {
         });
 
         if (!est.valido) {
-            this.ativarPalcoCustom(`<div class="state-banner error"><div class="state-banner-title">Insira pelo menos um número válido separado por vírgula.</div></div>`, 'Estatística', '');
+            this.ativarPalcoCustom(`<div class="state-banner error"><div class="state-banner-title">${this.escaparHTML(est.mensagem || 'Insira pelo menos um número válido separado por vírgula.')}</div></div>`, 'Estatística', '');
         } else if (st.tipoGrafico === 'tabela') {
             this.ativarPalcoCustom(`
                 <div style="width:100%;max-width:600px;">
@@ -3201,7 +3431,7 @@ const MathLabApp = {
                             <thead><tr><th>Valor (xᵢ)</th><th>Frequência Absoluta (fᵢ)</th><th>Frequência Relativa (%)</th></tr></thead>
                             <tbody>
                                 ${est.frequencias.map(f => `
-                                    <tr><td>${MathLabCalc.fmt(f.valor)}</td><td>${f.freq}</td><td>${f.relativa}</td></tr>
+                                    <tr><td>${MathLabCalc.fmtCompleto(f.valor)}</td><td>${f.freq}</td><td>${f.relativa}</td></tr>
                                 `).join('')}
                             </tbody>
                         </table>
@@ -3212,7 +3442,7 @@ const MathLabApp = {
             this.ativarPalcoCustom(
                 MathLabVisuals.gerarSvgEstatistica(est.frequencias, st.tipoGrafico, est.media),
                 'Distribuição dos Dados',
-                `Rol: ${est.ordenados.join(', ')}`
+                `Rol: ${est.ordenados.map(v => MathLabCalc.fmtCompleto(v)).join('; ')}`
             );
         }
 
@@ -3223,18 +3453,18 @@ const MathLabApp = {
                 <span class="section-heading">Resumo Estatístico Completo</span>
                 <div class="props-list">
                     <div class="prop-item"><span class="prop-key">Quantidade (n)</span><span class="prop-val">${est.n}</span></div>
-                    <div class="prop-item"><span class="prop-key">Soma (Σx)</span><span class="prop-val">${MathLabCalc.fmt(est.soma, 2)}</span></div>
-                    <div class="prop-item"><span class="prop-key">Média</span><span class="prop-val">${MathLabCalc.fmt(est.media, 2)}</span></div>
-                    <div class="prop-item"><span class="prop-key">Mediana</span><span class="prop-val">${MathLabCalc.fmt(est.mediana, 2)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Soma (Σx)</span><span class="prop-val">${MathLabCalc.fmt(est.soma, 4)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Média</span><span class="prop-val">${MathLabCalc.fmt(est.media, 4)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Mediana</span><span class="prop-val">${MathLabCalc.fmt(est.mediana, 4)}</span></div>
                     <div class="prop-item"><span class="prop-key">Moda</span><span class="prop-val">${est.moda}</span></div>
-                    <div class="prop-item"><span class="prop-key">Amplitude Total</span><span class="prop-val">${MathLabCalc.fmt(est.amplitude, 2)}</span></div>
-                    <div class="prop-item"><span class="prop-key">Variância (${st.tipoVariancia})</span><span class="prop-val">${MathLabCalc.fmt(est.variancia, 2)}</span></div>
-                    <div class="prop-item"><span class="prop-key">Desvio Padrão (${st.tipoVariancia === 'populacional' ? 'σ' : 's'})</span><span class="prop-val">${MathLabCalc.fmt(est.desvioPadrao, 2)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Amplitude Total</span><span class="prop-val">${MathLabCalc.fmt(est.amplitude, 4)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Variância (${st.tipoVariancia})</span><span class="prop-val">${MathLabCalc.fmt(est.variancia, 4)}</span></div>
+                    <div class="prop-item"><span class="prop-key">Desvio Padrão (${st.tipoVariancia === 'populacional' ? 'σ' : 's'})</span><span class="prop-val">${MathLabCalc.fmt(est.desvioPadrao, 4)}</span></div>
                 </div>
             </div>
 
             <div class="interpretation-box">
-                <strong>Interpretação da Amostra:</strong> O conjunto possui <strong>n = ${est.n}</strong> observações com tendência central em <strong>${MathLabCalc.fmt(est.media, 2)}</strong> e dispersão média de <strong>±${MathLabCalc.fmt(est.desvioPadrao, 2)}</strong> unidades em relação à média (${st.tipoVariancia}).
+                <strong>Interpretação (${st.tipoVariancia === 'populacional' ? 'população' : 'amostra'}):</strong> ${est.n === 1 ? 'Há <strong>1 observação</strong>' : `O conjunto possui <strong>n = ${est.n}</strong> observações`}, com média <strong>${MathLabCalc.fmt(est.media, 4)}</strong>. ${Number.isFinite(est.desvioPadrao) ? `O desvio padrão é <strong>${MathLabCalc.fmt(est.desvioPadrao, 4)}</strong>: o afastamento típico dos dados em relação à média.` : 'O desvio padrão amostral não é definido para n = 1, porque divide por n − 1 = 0.'}
             </div>
         ` : '';
 
@@ -3272,7 +3502,7 @@ const MathLabApp = {
                 fn: (x) => p0 * Math.exp(k * x),
                 valT: p0 * Math.exp(k * t),
                 unidade: 'indivíduos',
-                interpretacao: `Com população/valor inicial P₀ = ${p0} e taxa contínua k = ${MathLabCalc.fmt(k * 100, 1)}% por unidade de tempo, no instante t = ${t} o modelo atinge P(${t}) ≈ ${MathLabCalc.fmt(p0 * Math.exp(k * t), 2)}.`
+                interpretacao: `Com população/valor inicial P₀ = ${p0} e taxa contínua k = ${MathLabCalc.fmt(k * 100, 1)}% por unidade de tempo, no instante t = ${t} o modelo atinge P(${t}) ≈ ${MathLabCalc.fmt(p0 * Math.exp(k * t), 2)}.${k > 0 ? ` Tempo de duplicação: t₂ = ln 2 / k ≈ ${MathLabCalc.fmt(Math.LN2 / k, 2)}.` : ''}`
             },
             populacional_2: {
                 nome: 'Crescimento Populacional (Dobramento)',
@@ -3296,7 +3526,7 @@ const MathLabApp = {
                 fn: (x) => p0 * Math.exp(-k * x),
                 valT: p0 * Math.exp(-k * t),
                 unidade: 'gramas',
-                interpretacao: `Massa inicial N₀ = ${p0} g decaindo à taxa λ = ${MathLabCalc.fmt(k, 2)}. Após t = ${t} períodos, restam N(${t}) ≈ ${MathLabCalc.fmt(p0 * Math.exp(-k * t), 2)} g.`
+                interpretacao: `Massa inicial N₀ = ${p0} g decaindo à taxa λ = ${MathLabCalc.fmt(k, 2)}. Após t = ${t} períodos, restam N(${t}) ≈ ${MathLabCalc.fmt(p0 * Math.exp(-k * t), 2)} g.${k > 0 ? ` Meia-vida: t½ = ln 2 / λ ≈ ${MathLabCalc.fmt(Math.LN2 / k, 2)}.` : ''}`
             },
             mu: {
                 nome: 'Movimento Uniforme (MU)',
@@ -3312,7 +3542,7 @@ const MathLabApp = {
                 fn: (x) => p0 + 10 * x - (k * 5) * x * x,
                 valT: p0 + 10 * t - (k * 5) * t * t,
                 unidade: 'metros',
-                interpretacao: `Trajetória parabólica com S₀ = ${p0} m, velocidade inicial v₀ = 10 m/s e aceleração a = −${MathLabCalc.fmt(k * 10, 1)} m/s².`
+                interpretacao: `Movimento retilíneo com aceleração constante: S₀ = ${p0} m, velocidade inicial v₀ = 10 m/s e aceleração a = −${MathLabCalc.fmt(k * 10, 1)} m/s². O gráfico S × t é uma parábola; a trajetória é uma reta.`
             }
         };
 
@@ -3992,9 +4222,10 @@ const MathLabApp = {
             const st = this.state.cientifica;
             const resultado = this.avaliarEntradaCientifica();
             if (resultado.erro || resultado.vazio) return false;
-            const principal = Number(String(resultado.resultadoDecimal).replace(',', '.'));
+            const principal = Number.isFinite(resultado.valor) ? resultado.valor
+                : Number(String(resultado.resultadoDecimal ?? '').replace(/−/g, '-').replace(/\s/g, '').replace(',', '.'));
             const referencia = MathLabCalc.compilarFuncao(this.interpretarPorcentagem(st.expressao), st.unidadeAngulo)(0);
-            return MathLabCalc.verificarResultadoDuplo(principal, referencia, 1e-3).aprovado;
+            return MathLabCalc.verificarResultadoDuplo(principal, referencia, 1e-9 * Math.max(1, Math.abs(principal))).aprovado;
         }
         // Cada módulo só habilita o selo após executar sua própria conferência.
         return this._verificacaoModulo?.modulo === this.state.activeModule && this._verificacaoModulo.aprovado === true;
@@ -4190,6 +4421,15 @@ const MathLabApp = {
             return MathLabCalc.converterSlotsParaTexto('funcoes', st.tipoAtivo, parametros);
         }
         if (mod === 'algebra') {
+            const fa = this.state.algebra.ferramenta;
+            if (fa === 'equacao') return this.state.algebra.equacao ?? '';
+            if (fa === 'eq1') {
+                const { a, b } = this.state.algebra.eq1;
+                return `${MathLabCalc.fmtCompleto(Number(a))}x ${Number(b) < 0 ? '−' : '+'} ${MathLabCalc.fmtCompleto(Math.abs(Number(b)))} = 0`;
+            }
+            // As demais ferramentas são exemplos fixos: o texto descreve o exemplo, não a equação do 2º grau.
+            const fixos = { expansao: '(x − 2)(x − 3)', simplificacao: '(x² − 4)/(x − 2)', sistema: '{ x + y = 5 ; 2x − y = 1 }', notaveis: '(x − 3)²' };
+            if (fixos[fa]) return fixos[fa];
             const { a, b, c } = this.state.algebra.eq2;
             return MathLabCalc.calcularQuadratica(a, b, c).expressao.replace('f(x) = ', '') + ' = 0';
         }
@@ -4209,13 +4449,30 @@ const MathLabApp = {
             return this.obterDadosTrigonometria().expressao;
         }
         if (mod === 'vetores') {
-            const u = this.state.vetores.u;
-            const v = this.state.vetores.v;
+            const st = this.state.vetores;
+            if (st.abaPrincipal === 'matrizes') {
+                // A expressão descreve a aba ativa: as matrizes, não os vetores ocultos.
+                const mat = MathLabCalc.calcularMatriz(st.operacaoMatriz, st.matrizA, st.matrizB, st.dimMatriz || 2);
+                const texto = M => `[${M.map(linha => linha.map(v => MathLabCalc.fmtCompleto(v)).join(', ')).join('; ')}]`;
+                const usaB = !['determinante', 'transposta', 'inversa'].includes(st.operacaoMatriz);
+                return `A = ${texto(mat.A)}` + (usaB ? `, B = ${texto(mat.B)}` : '');
+            }
+            const { u, v } = st;
             return `u=(${u.x},${u.y}), v=(${v.x},${v.y})`;
         }
         if (mod === 'estatistica') return this.state.estatistica.dadosTexto;
         if (mod === 'modelagem') return `${this.state.modelagem.p0} * e^(${this.state.modelagem.k} * t)`;
         return '';
+    },
+
+    // Resultado principal da aba ativa de Vetores e Matrizes (cartão do painel direito).
+    obterResumoVetoresMatrizes() {
+        const st = this.state.vetores;
+        if (this.entradaIncompleta('vetores')) return 'Aguardando resultado válido';
+        if (st.abaPrincipal === 'matrizes') {
+            return MathLabCalc.calcularMatriz(st.operacaoMatriz, st.matrizA, st.matrizB, st.dimMatriz || 2).resumo;
+        }
+        return MathLabCalc.calcularVetores(st.u, st.v).textos[st.operacaoVetor];
     },
 
     /**
@@ -4309,6 +4566,21 @@ const MathLabApp = {
             return { formulaMontada, msgInvalido, cartoesTipo, tipoSelecionado: tipo };
         }
 
+        if (mod === 'algebra' && this.state.algebra.ferramenta === 'eq1') {
+            const { a, b } = this.state.algebra.eq1;
+            const aZero = a !== '' && Math.abs(Number(a)) < 1e-9;
+            return {
+                formulaMontada: `${slotHtml('a', a, 'slot-blue', 'a: coeficiente de x (não pode ser 0 na equação do 1º grau).', { invalido: aZero })}x + ${slotHtml('b', b, 'slot-amber', 'b: termo independente.')} = 0`,
+                msgInvalido: aZero ? 'a não pode ser 0 em uma equação do 1º grau' : '',
+                cartoesTipo: [
+                    { id: 'eq2', nome: 'Eq. 2º Grau', form: '[a]x²+[b]x+[c]=0', svg: 'quadratica' },
+                    { id: 'fatoracao', nome: 'Fatoração', form: '(x−x₁)(x−x₂)', svg: 'fatorada' },
+                    { id: 'eq1', nome: 'Eq. 1º Grau', form: '[a]x + [b] = 0', svg: 'afim' },
+                    { id: 'sistema', nome: 'Sistema 2×2', form: '{x+y=5; 2x−y=1}', svg: 'linear' }
+                ],
+                tipoSelecionado: 'eq1'
+            };
+        }
         if (mod === 'algebra') {
             const { a, b, c } = this.state.algebra.eq2;
             const aZero = a !== '' && Math.abs(Number(a)) < 1e-9;
@@ -4371,7 +4643,7 @@ const MathLabApp = {
         if (mod === 'geometria') {
             const st = this.state.geometria;
             const p = st.params;
-            let fGeo = `Raio r = ${slotHtml('r', p.r, 'slot-blue', 'r: raio da figura (deve ser > 0).', { invalido: p.r <= 0 })}`;
+            let fGeo = `Raio r = ${slotHtml('r', p.r, 'slot-blue', 'r: raio da figura (deve ser > 0).', { invalido: p.r !== '' && p.r <= 0 })}`;
             if (st.figura === 'quadrado') fGeo = `Lado L = ${slotHtml('l', p.l, 'slot-green', 'L: medida do lado do quadrado.')}`;
             else if (st.figura === 'retangulo' || st.figura === 'triangulo') fGeo = `Base b = ${slotHtml('b', p.b, 'slot-blue', 'b: medida da base.')} &nbsp; Altura h = ${slotHtml('h', p.h, 'slot-amber', 'h: medida da altura.')}`;
             else if (st.figura === 'trapezio') fGeo = `B = ${slotHtml('B', p.B, 'slot-blue', 'B: base maior.')} &nbsp; b = ${slotHtml('b', p.b, 'slot-amber', 'b: base menor.')} &nbsp; h = ${slotHtml('h', p.h, 'slot-green', 'h: altura.')}`;
@@ -4440,6 +4712,8 @@ const MathLabApp = {
         const selEnd = activeEl?.selectionEnd ?? null;
 
         leftBody.querySelector('.dual-mode-system-root')?.remove();
+        if (this.state.activeModule === 'algebra' && this.state.algebra.ferramenta === 'equacao') return;
+        if (this.state.activeModule === 'cientifica' && this.avaliarEntradaCientifica().vazio) return;
 
         const p = this.state.passoFluxo || 2;
         const modo = this.state.inputMode || 'pronta';
@@ -4466,8 +4740,8 @@ const MathLabApp = {
         const htmlPronta = `
             <div class="ready-formula-container">
                 <div class="ready-formula-header">
-                    <span class="ready-formula-label">Fórmula Montada (altere os quadradinhos)</span>
-                    <button type="button" class="mini-icon-btn" id="btn-see-as-text" style="width:auto;padding:0 7px;font-size:10.5px;" title="Converter para texto no modo Normal">Ver como texto</button>
+                    <span class="ready-formula-label">Preencha os campos</span>
+                    <button type="button" class="mini-icon-btn" id="btn-see-as-text" title="Converter para texto no modo Normal">Ver como texto</button>
                 </div>
                 <div class="ready-formula-display">
                     ${cfg.formulaMontada}
@@ -4850,8 +5124,9 @@ const MathLabApp = {
             }
             this.renderModuloFuncoes();
         } else if (mod === 'algebra') {
-            this.state.algebra.ferramenta = 'eq2';
-            this.state.algebra.eq2[chave] = valor;
+            const st = this.state.algebra;
+            if (st.ferramenta === 'eq1') st.eq1[chave] = valor;
+            else { st.ferramenta = 'eq2'; st.eq2[chave] = valor; }
             this.renderModuloAlgebra();
         } else if (mod === 'limites') {
             const s = this.state.limites.slots;
@@ -4920,9 +5195,14 @@ const MathLabApp = {
             this.aplicarTextoTrigonometria(texto);
         } else if (mod === 'algebra') {
             const conv = MathLabCalc.converterTextoParaSlots(limpo, 'algebra');
-            if (conv.reconhecido && conv.subtipo === 'quadratica') {
+            if (conv.reconhecido && conv.subtipo === 'quadratica' && this.state.algebra.ferramenta !== 'equacao') {
                 this.state.algebra.ferramenta = 'eq2';
                 Object.assign(this.state.algebra.eq2, conv.slots);
+                if (forcarRender) this.renderModuloAlgebra();
+            } else {
+                // Qualquer outra equação vai para o resolvedor com passos.
+                this.state.algebra.ferramenta = 'equacao';
+                this.state.algebra.equacao = String(texto ?? '').trim();
                 if (forcarRender) this.renderModuloAlgebra();
             }
         } else if (mod === 'limites') {
@@ -4962,7 +5242,9 @@ const MathLabApp = {
             else Object.assign(st, { tipoAtivo: 'quadratica', expressaoCustom: 'x² − 4x − 5',
                 quad: { a: 1, b: -4, c: -5, h: 2, k: -9, x1: -1, x2: 5 } });
         } else if (mod === 'algebra') {
-            Object.assign(st, { ferramenta:'eq2', eq2: { a:1,b:-5,c:6 }, expressaoCustom:'x² − 5x + 6 = 0' });
+            if (st.ferramenta === 'equacao') st.equacao = '2(x + 3) = 5x − 9';
+            else if (st.ferramenta === 'eq1') st.eq1 = { a: 3, b: -12 };
+            else Object.assign(st, { ferramenta:'eq2', eq2: { a:1,b:-5,c:6 }, expressaoCustom:'x² − 5x + 6 = 0' });
         } else if (mod === 'limites') {
             Object.assign(st, {
                 exemploAtivo: ['removivel','inexistente','custom'][numero - 1],
@@ -5051,6 +5333,7 @@ const MathLabApp = {
         };
         let resResumo = 'Calculado';
         if (mod === 'funcoes') resResumo = this.obterDadosAtuaisFuncoes().subtituloResultado;
+        if (mod === 'algebra' && this.state.algebra.ferramenta === 'equacao') resResumo = MathLabCalc.resolverEquacao(expr).conjunto || 'Revise a equação';
 
         this.adicionarAoHistorico(expr, resResumo, mod, nomes[mod] || mod);
         this.mostrarToast('Relatório completo gerado e salvo no histórico!');
@@ -5063,6 +5346,7 @@ const MathLabApp = {
     aprimorarPainelDireitoEmCamadas() {
         const rightBody = document.getElementById('right-panel-body');
         if (!rightBody || rightBody.querySelector('.result-hero-card')) return;
+        if (this.state.activeModule === 'algebra' && this.state.algebra.ferramenta === 'equacao') return;
 
         if (!this.obterVerificacaoAtual()) {
             rightBody.querySelectorAll('.verified-badge').forEach(selo => {
@@ -5087,6 +5371,8 @@ const MathLabApp = {
         } else if (mod === 'estatistica') {
             const st=this.state.estatistica, est=MathLabCalc.calcularEstatistica(st.dadosTexto,st.tipoVariancia);
             valorPrincipal=est.valido ? `Média = ${MathLabCalc.fmt(est.media,2)} • Mediana = ${MathLabCalc.fmt(est.mediana,2)} • Moda = ${est.moda}` : 'Aguardando resultado válido';
+        } else if (mod === 'vetores') {
+            valorPrincipal = this.escaparHTML(this.obterResumoVetoresMatrizes());
         } else if (mod === 'cientifica') {
             const av = this.avaliarEntradaCientifica();
             valorPrincipal = av.erro ? 'Erro de Domínio' : `Resultado = ${av.resultadoExibido ?? '0'}`;
@@ -5143,8 +5429,8 @@ const MathLabApp = {
             <div class="result-hero-card">
                 <div class="result-hero-top">
                     <div>
-                        <span class="result-hero-label">Resultado</span><div class="result-expression">${this.escaparHTML(exprAtual)}</div>
-                        <div class="result-hero-value" style="margin-top:4px;font-size:15.5px;">${valorPrincipal}</div>
+                        <span class="result-hero-label">Resultado</span><div class="result-expression">${this.escaparHTML(this.grafiaMatematica(exprAtual))}</div>
+                        <div class="result-hero-value${/não existe|indefinid|inválid|não confirmad/i.test(valorPrincipal) ? ' result-hero-value--neutro' : ''}" style="margin-top:4px;font-size:15.5px;">${valorPrincipal}</div>
                     </div>
                     <button type="button" class="header-btn result-copy" id="btn-quick-copy-res" aria-label="Copiar resultado" title="Copiar resultado"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button>
 
@@ -5156,7 +5442,7 @@ const MathLabApp = {
                     <span style="color:var(--green);font-weight:600;">${explicacao.exemplo}</span>
                 </div>
 
-                ${this.obterVerificacaoAtual() ? '<span class="verified-badge">✓ Verificado</span>' : `<span class="result-status">${valorPrincipal.includes('Aguardando resultado válido') ? 'Aguardando resultado válido' : 'Verificação independente não confirmada'}</span>`}
+                ${this.obterVerificacaoAtual() ? '<span class="verified-badge">✓ Verificado</span>' : `<span class="result-status">${valorPrincipal.includes('Aguardando resultado válido') ? 'Aguardando resultado válido' : ['geometria', 'vetores', 'matrizes', 'estatistica', 'modelagem', 'algebra'].includes(this.state.activeModule) ? 'Cálculo direto pela fórmula' : 'Verificação independente não confirmada'}</span>`}
 
             </div>
         `;

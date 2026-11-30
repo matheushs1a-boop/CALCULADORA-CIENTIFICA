@@ -63,7 +63,7 @@ const MathLabGraph = {
         this.config = config || {};
         this.pontoHover = null;
         const coordenadas = typeof document !== 'undefined' ? document.getElementById?.('graph-coords-pill') : null;
-        if (coordenadas) coordenadas.textContent = 'Passe o mouse sobre a curva para inspecionar coordenadas';
+        if (coordenadas) { coordenadas.textContent = 'Passe o mouse sobre a curva para inspecionar coordenadas'; coordenadas.hidden = true; }
         this.curvasOcultas = {};
 
         if (config && config.janela) {
@@ -802,6 +802,7 @@ const MathLabGraph = {
             this.pontoHover = melhorPonto;
             const pill = document.getElementById('graph-coords-pill');
             if (pill) {
+                pill.hidden = false;
                 if (melhorPonto) {
                     pill.textContent = `${melhorPonto.rotulo || 'Curva'}: x = ${melhorPonto.x.toFixed(2).replace('.', ',')} | y = ${melhorPonto.y.toFixed(2).replace('.', ',')}`;
                 } else {
@@ -813,6 +814,8 @@ const MathLabGraph = {
 
         this.canvas.onmouseleave = () => {
             this.pontoHover = null;
+            const pill = document.getElementById('graph-coords-pill');
+            if (pill) pill.hidden = true;
             this.desenhar();
         };
 
