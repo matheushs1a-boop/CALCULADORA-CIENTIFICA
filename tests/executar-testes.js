@@ -19,6 +19,7 @@ const suites = [
     'trigonometria-modulo.test.js',
     'correcoes-auditoria.test.js',
     'propriedades-calculo.test.js',
+    'mobile-e-github.test.js',
     'documentacao-links.test.js'
 ];
 

@@ -11,6 +11,8 @@ ENV/
 *.bundle
 *.log
 npm-debug.log*
+trabalho flaviana.zip
+trabalho flaviana/
 
 # Sistema Operacional e IDEs
 .DS_Store

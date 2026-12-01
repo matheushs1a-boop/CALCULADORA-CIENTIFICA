@@ -6,6 +6,7 @@
 
   <h1>CalcLab — Laboratório de Cálculo</h1>
   <p>Calculadora científica e laboratório de Cálculo Diferencial e Integral.</p>
+  <p><a href="https://matheushs1a-boop.github.io/CALCULADORA-CIENTIFICA/"><strong>Abrir CalcLab ao vivo (GitHub Pages)</strong></a> · <a href="docs/artigo/artigo-calclab-abnt.pdf">Artigo científico (PDF ABNT)</a></p>
 </div>
 
 ![Tela inicial do CalcLab no tema escuro com a Calculadora Científica ativa e visor em zero](docs/assets/capturas/cientifica/depois-dark.png)

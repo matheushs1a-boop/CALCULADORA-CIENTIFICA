@@ -4185,7 +4185,7 @@ const MathLabApp = {
         });
         document.getElementById('btn-clear-session')?.addEventListener('click', () => this.limparTudo());
         document.getElementById('btn-about').addEventListener('click', () => {
-            this.abrirInformacao('Sobre o CalcLab', '<p>Laboratório de Cálculo para Cálculo Diferencial e Integral. Onze módulos com cálculos, gráficos, tabelas, estudo de funções e histórico. Executado no navegador com HTML, CSS, JavaScript, Canvas e SVG.</p>');
+            this.abrirInformacao('Sobre o CalcLab', '<p>Laboratório de Cálculo para Cálculo Diferencial e Integral. Onze módulos com cálculos, gráficos, tabelas, estudo de funções e histórico. Executado no navegador com HTML, CSS, JavaScript, Canvas e SVG.</p><p class="about-repo-link"><a href="https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA" target="_blank" rel="noopener noreferrer">Acessar repositório no GitHub ↗</a></p>');
         });
         this.atualizarControlesPreferencias();
     },

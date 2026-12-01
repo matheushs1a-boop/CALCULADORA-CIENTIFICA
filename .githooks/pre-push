@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[CalcLab · Git pre-push] Verificando sintaxe, suítes de teste e Golden Master..."
+node --check src/js/motor-matematico.js
+node --check src/js/motor-grafico.js
+node --check src/js/app.js
+node --check src/js/interface/abertura.js
+npm test
+npm run test:golden
+echo "[CalcLab · Git pre-push] Tudo aprovado. Prosseguindo com o push."

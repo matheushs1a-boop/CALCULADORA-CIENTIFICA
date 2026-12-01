@@ -853,6 +853,117 @@ const MathLabGraph = {
             }
         };
 
+        // Suporte nativo a gestos touch no mobile (arrastar, pinça de zoom, toque e duplo-toque)
+        this._touchState = { modo: null, ultimo: null, distPinch: 0, movido: false, ultimoTap: 0 };
+
+        this.canvas.ontouchstart = (e) => {
+            if (!e.touches || e.touches.length === 0) return;
+            if (e.touches.length === 1) {
+                const t = e.touches[0];
+                this._touchState.modo = 'pan';
+                this._touchState.ultimo = { x: t.clientX, y: t.clientY };
+                this._touchState.movido = false;
+            } else if (e.touches.length === 2) {
+                const [t1, t2] = e.touches;
+                this._touchState.modo = 'pinch';
+                this._touchState.distPinch = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                this._touchState.movido = true;
+            }
+        };
+
+        this.canvas.ontouchmove = (e) => {
+            if (!e.touches || e.touches.length === 0 || !this._touchState.modo) return;
+            e.preventDefault();
+
+            if (this._touchState.modo === 'pan' && e.touches.length === 1) {
+                const t = e.touches[0];
+                const dxPx = t.clientX - this._touchState.ultimo.x;
+                const dyPx = t.clientY - this._touchState.ultimo.y;
+                if (Math.hypot(dxPx, dyPx) > 3) this._touchState.movido = true;
+                this._touchState.ultimo = { x: t.clientX, y: t.clientY };
+
+                const { xMin, xMax, yMin, yMax } = this.janela;
+                const dxMat = (dxPx / Math.max(1, this.largura)) * (xMax - xMin);
+                const dyMat = (dyPx / Math.max(1, this.altura)) * (yMax - yMin);
+                this.janela.xMin -= dxMat;
+                this.janela.xMax -= dxMat;
+                this.janela.yMin += dyMat;
+                this.janela.yMax += dyMat;
+                this.desenhar();
+            } else if (this._touchState.modo === 'pinch' && e.touches.length === 2) {
+                const [t1, t2] = e.touches;
+                const novaDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                if (this._touchState.distPinch > 10 && novaDist > 10) {
+                    const fator = Math.min(1.25, Math.max(0.8, this._touchState.distPinch / novaDist));
+                    this._touchState.distPinch = novaDist;
+                    this.aplicarZoom(fator);
+                }
+            }
+        };
+
+        this.canvas.ontouchend = (e) => {
+            if (!this._touchState) return;
+            if (this._touchState.modo === 'pan' && !this._touchState.movido && e.changedTouches && e.changedTouches.length === 1) {
+                const agora = Date.now();
+                const t = e.changedTouches[0];
+                if (agora - this._touchState.ultimoTap < 300) {
+                    this._touchState.ultimoTap = 0;
+                    this.resetarJanela();
+                } else {
+                    this._touchState.ultimoTap = agora;
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mx = t.clientX - rect.left;
+                    const my = t.clientY - rect.top;
+                    const xv = this.pxParaX(mx);
+                    const yToque = this.pyParaY(my);
+                    let clicado = null;
+                    if (this.config && Array.isArray(this.config.marcadores)) {
+                        for (const m of this.config.marcadores) {
+                            const px = this.xParaPx(m.x);
+                            const py = this.yParaPy(m.y);
+                            if (Math.hypot(mx - px, my - py) <= 24) {
+                                clicado = { m, px, py };
+                                break;
+                            }
+                        }
+                    }
+                    if (clicado) {
+                        this.mostrarPopoverMarcador(clicado.m, clicado.px, clicado.py);
+                    } else {
+                        this.fecharPopoverMarcador();
+                        let melhorPonto = null;
+                        if (this.config && Array.isArray(this.config.curvas)) {
+                            this.config.curvas.forEach((c, idx) => {
+                                if (this.curvasOcultas[idx]) return;
+                                try {
+                                    const yCurva = c.fn(xv);
+                                    if (Number.isFinite(yCurva)) {
+                                        const distPx = Math.abs(this.yParaPy(yCurva) - my);
+                                        if (distPx < 44 && (!melhorPonto || distPx < melhorPonto.dist)) {
+                                            melhorPonto = { x: xv, y: yCurva, cor: c.cor, rotulo: c.rotulo, dist: distPx };
+                                        }
+                                    }
+                                } catch (err) {}
+                            });
+                        }
+                        this.pontoHover = melhorPonto;
+                        const pill = document.getElementById('graph-coords-pill');
+                        if (pill) {
+                            pill.hidden = false;
+                            pill.textContent = melhorPonto
+                                ? `${melhorPonto.rotulo || 'Curva'}: x = ${melhorPonto.x.toFixed(2).replace('.', ',')} | y = ${melhorPonto.y.toFixed(2).replace('.', ',')}`
+                                : `x = ${xv.toFixed(2).replace('.', ',')} | y = ${yToque.toFixed(2).replace('.', ',')}`;
+                        }
+                        this.desenhar();
+                    }
+                }
+            }
+            if (!e.touches || e.touches.length === 0) {
+                this._touchState.modo = null;
+                this._touchState.ultimo = null;
+            }
+        };
+
         if (!this.listenersRegistrados) {
             window.addEventListener('resize', () => {
                 if (this.canvas && document.body.contains(this.canvas)) {

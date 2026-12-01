@@ -1,0 +1,74 @@
+name: CalcLab — Testes Automáticos e Publicação (GitHub Pages)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-calclab
+  cancel-in-progress: false
+
+jobs:
+  testes:
+    name: Validação matemática, layout e regressão
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verificar sintaxe dos arquivos JavaScript
+        run: |
+          node --check src/js/motor-matematico.js
+          node --check src/js/motor-grafico.js
+          node --check src/js/app.js
+          node --check src/js/interface/abertura.js
+
+      - name: Executar suíte completa de testes (npm test)
+        run: npm test
+
+      - name: Conferir referência Golden Master (309 casos)
+        run: npm run test:golden
+
+  publicar-pages:
+    name: Publicar CalcLab ao vivo no GitHub Pages
+    needs: testes
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar artefato estático do aplicativo web
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r assets src _site/
+          touch _site/.nojekyll
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar artefato do GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
