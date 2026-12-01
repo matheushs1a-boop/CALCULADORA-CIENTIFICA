@@ -282,3 +282,63 @@ Na Científica, o teclado aparece abaixo do visor. Em Funções, Limites, Deriva
 - **Memória e histórico.** M+ e M− operam sobre o valor completo de uma expressão com resultado numérico, não sobre o texto arredondado do visor. Somas sucessivas não acumulam resíduo de ponto flutuante: 0,1 e 0,2 dão MR = `0,3`. O indicador M aparece quando a memória contém um valor diferente de zero. MR insere a memória no cursor, MC zera a memória e Ans insere o último resultado confirmado na Científica: a fração exata quando ela existe (`1/3`), ou o decimal com 12 algarismos (π → `3,14159265359`). `=` registra a expressão no histórico. `C` pede confirmação se a expressão passar de 500 caracteres.
 
 Com o geckodriver em execução, rode `npm run test:teclado` para a regressão com Firefox real, ou `npm run test:teclado -- --matriz` para registrar as ações por tecla e cenário.
+
+---
+
+## 9. Histórico de Commits
+
+Registro progressivo dos commits da ramificação `main` (do mais recente para o inicial). O histórico completo ao vivo também está disponível em [Commits no GitHub](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commits/main).
+
+| Commit | Data | Descrição |
+| :--- | :--- | :--- |
+| [`be94baf`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/be94baf) | 30/11/2026 | `feat: adapta CalcLab para mobile, adiciona link GitHub, artigo ABNT em PDF e CI/Pages` |
+| [`56a1783`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/56a1783) | 30/11/2026 | `docs: atualiza as capturas dos quatro conteúdos da AP2` |
+| [`55ece68`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/55ece68) | 30/11/2026 | `docs: liga o registro de prompts ao README conforme a seção 6` |
+| [`eb60e24`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/eb60e24) | 30/11/2026 | `docs: atualiza o registro de prompts com as sessões de 30/11` |
+| [`509be6e`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/509be6e) | 30/11/2026 | `docs: registra a revisão geral da AP2, integrantes e artigo` |
+| [`509d824`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/509d824) | 30/11/2026 | `test: amplia propriedades e regrava a referência de regressão` |
+| [`7b60dd7`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/7b60dd7) | 30/11/2026 | `style: limpa a interface e corrige contraste` |
+| [`4fff66c`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/4fff66c) | 30/11/2026 | `fix: alinha painéis e verificações da interface ao motor` |
+| [`336e600`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/336e600) | 30/11/2026 | `fix: revisa o motor matemático de todos os módulos` |
+| [`ab51a7d`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/ab51a7d) | 20/11/2026 | `chore: integra a abertura e a entrada direta da científica` |
+| [`01380d1`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/01380d1) | 20/11/2026 | `docs: organiza guias, capturas e instruções de teste` |
+| [`600ca85`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/600ca85) | 20/11/2026 | `docs: registra a entrada direta e as capturas da científica` |
+| [`1ac0748`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/1ac0748) | 20/11/2026 | `test: verifica digitação, exemplos e retorno das demonstrações` |
+| [`d75e3c2`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/d75e3c2) | 20/11/2026 | `fix: simplifica a entrada da científica e reúne demonstrações` |
+| [`d899de2`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/d899de2) | 20/11/2026 | `docs: registra a abertura e as evidências no navegador` |
+| [`6e78e3d`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/6e78e3d) | 20/11/2026 | `test: cobre a sequência e os atalhos da abertura` |
+| [`565c36f`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/565c36f) | 20/11/2026 | `feat: anima a marca na abertura da científica` |
+| [`a9f5fff`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/a9f5fff) | 20/11/2026 | `chore: integra a identidade CalcLab e a abertura científica` |
+| [`22faf39`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/22faf39) | 20/11/2026 | `docs: normaliza espaços na licença tipográfica` |
+| [`12f97ab`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/12f97ab) | 20/11/2026 | `docs: atualiza a apresentação e o roteiro de validação CalcLab` |
+| [`cdf94d9`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/cdf94d9) | 20/11/2026 | `docs: registra propostas de marca e capturas de referência` |
+| [`a9cbdf3`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/a9cbdf3) | 20/11/2026 | `test: versiona a referência de regressão matemática` |
+| [`ed9b5f7`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/ed9b5f7) | 20/11/2026 | `test: cobre a primeira abertura e a navegação CalcLab` |
+| [`ea51a9c`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/ea51a9c) | 20/11/2026 | `fix: mostra somente o símbolo em telas estreitas` |
+| [`b127444`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/b127444) | 20/11/2026 | `fix: preserva preferências e valida entradas vazias` |
+| [`48d7623`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/48d7623) | 20/11/2026 | `feat: copia o resultado com confirmação discreta` |
+| [`61232a7`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/61232a7) | 20/11/2026 | `feat: diferencia limpar entrada e limpar memória na científica` |
+| [`4561bde`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/4561bde) | 20/11/2026 | `feat: limpa a sessão com opção de desfazer` |
+| [`ea9571f`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/ea9571f) | 20/11/2026 | `feat: identifica o módulo no título da aba` |
+| [`e05bfbf`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/e05bfbf) | 20/11/2026 | `feat: adiciona o atalho Alt+H para o início` |
+| [`7a5bf27`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/7a5bf27) | 20/11/2026 | `feat: volta à científica pelo link da marca` |
+| [`d697c90`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/d697c90) | 20/11/2026 | `feat: navega entre módulos pelo histórico do navegador` |
+| [`0eae5a3`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/0eae5a3) | 20/11/2026 | `feat: inicia módulos vazios e oferece exemplos sob demanda` |
+| [`3003fbe`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/3003fbe) | 20/11/2026 | `feat: abre a calculadora científica com histórico de sessão` |
+| [`10860f3`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/10860f3) | 20/11/2026 | `style: aplica a identidade visual CalcLab` |
+| [`e4c8815`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/e4c8815) | 19/11/2026 | `test: registra regressão e auditoria do teclado no Firefox` |
+| [`dd6c161`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/dd6c161) | 19/11/2026 | `fix: mantém expressão e seleção ao gerar em modos de função` |
+| [`7e58417`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/7e58417) | 19/11/2026 | `fix: tecla 1/x aplica inverso ao resultado e preserva o foco` |
+| [`7f290c5`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/7f290c5) | 17/11/2026 | `first commit` |
+| [`b725f92`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/b725f92) | 14/11/2026 | `docs(qa): registrar comparativos e aceitação dos onze modos no Firefox` |
+| [`b915fb6`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/b915fb6) | 14/11/2026 | `fix(interface): corrigir selo invertido e detalhes ao trocar gráficos` |
+| [`67d4acb`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/67d4acb) | 14/11/2026 | `fix(interface): alinhar propriedades e renovar seletor de Álgebra com teclado` |
+| [`d295663`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/d295663) | 14/11/2026 | `feat(trigonometria): completar propriedades valores exatos e aceitação no Firefox (T6)` |
+| [`e4f6368`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/e4f6368) | 14/11/2026 | `fix(interface): centralizar rótulo do relatório com colunas simétricas` |
+| [`904e3ff`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/904e3ff) | 14/11/2026 | `fix(interface): padronizar ícones botões e parâmetros em todos os modos (T5)` |
+| [`37df15c`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/37df15c) | 14/11/2026 | `fix(layout): conter colunas e registrar varredura dos onze modos (T4)` |
+| [`21a75d6`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/21a75d6) | 14/11/2026 | `fix(interface): agrupar fórmula trigonométrica e dimensionar campos (T3)` |
+| [`859cfb4`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/859cfb4) | 14/11/2026 | `fix(trigonometria): unificar estado e atualizar resultado sem recriar campos (T2)` |
+| [`12d7230`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/12d7230) | 14/11/2026 | `fix(trigonometria): completar janela e assíntotas do gráfico (T1)` |
+| [`ee1ecd8`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/ee1ecd8) | 12/11/2026 | `fix(graficos): dimensionamento por ResizeObserver e graduacao em multiplos de pi/2 (T1)` |
+| [`9a32002`](https://github.com/matheushs1a-boop/CALCULADORA-CIENTIFICA/commit/9a32002) | 12/11/2026 | `chore: estrutura base organizada do MathLab antes da revisao de Trigonometria` |
